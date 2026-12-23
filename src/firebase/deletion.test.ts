@@ -15,7 +15,6 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 const mockUser = {
   uid: 'u1',
   email: 'a@b.test',
-  providerData: [{ providerId: 'password' }],
   reload: jest.fn(async () => undefined),
 };
 
@@ -26,7 +25,6 @@ jest.mock('./sync', () => ({ syncData: jest.fn(async () => false) }));
 jest.mock('./listSync', () => ({ syncList: jest.fn(async () => false) }));
 jest.mock('firebase/auth', () => ({
   EmailAuthProvider: { credential: jest.fn(() => ({})) },
-  GoogleAuthProvider: { credential: jest.fn(() => ({})) },
   reauthenticateWithCredential: jest.fn(async () => undefined),
   deleteUser: jest.fn(async () => undefined),
   signOut: jest.fn(async () => undefined),
@@ -53,7 +51,7 @@ beforeEach(async () => {
 });
 
 test('reautentica, apaga a nuvem, apaga a conta por último e mantém o aparelho', async () => {
-  await expect(cloud.deleteAccount('senha-de-teste')).resolves.toBe(true);
+  await expect(cloud.deleteAccount('senha-de-teste')).resolves.toBeUndefined();
   expect(mockBatch.delete.mock.calls.flat()).toEqual(['2026-08', 'lista', 'user']);
   const order = [reauthenticate, mockBatch.delete, mockBatch.commit, deleteUser].map(
     (mock) => jest.mocked(mock as jest.Mock).mock.invocationCallOrder[0]!,
@@ -72,7 +70,7 @@ test('sem internet ou com senha errada não apaga nada', async () => {
 });
 
 test('sem senha não apaga conta de senha', async () => {
-  await expect(cloud.deleteAccount()).rejects.toThrow('Digite a senha');
+  await expect(cloud.deleteAccount('')).rejects.toThrow('Digite a senha');
   expect(reauthenticate).not.toHaveBeenCalled();
 });
 
@@ -84,7 +82,7 @@ test('falha no meio pausa a sincronização e pode ser repetida', async () => {
   await expect(cloud.sync('u1')).resolves.toMatchObject({ skipped: 'deleting' });
   expect(syncData).not.toHaveBeenCalled();
   expect(syncList).not.toHaveBeenCalled();
-  await expect(cloud.deleteAccount('senha-de-teste')).resolves.toBe(true);
+  await expect(cloud.deleteAccount('senha-de-teste')).resolves.toBeUndefined();
   expect(await cloud.deletionPending()).toBe(false);
 });
 
