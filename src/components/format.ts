@@ -1,6 +1,6 @@
-import { formatCents } from '../domain/money';
+import { formatCents, formatQuantity } from '../domain/money';
 import { monthKeyOf, monthName } from '../domain/month';
-import type { Item, MonthKey, Purchase, Unit } from '../domain/types';
+import type { Item, MonthKey, Purchase } from '../domain/types';
 
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -28,16 +28,7 @@ export function listNames(names: string[], limit = 4): string {
   return rest > 0 ? `${shown} e mais ${rest}` : shown;
 }
 
-export function priceUnit(unit: Unit): Unit {
-  if (unit === 'g') return 'kg';
-  return unit === 'mL' ? 'L' : unit;
-}
-
-export function formatQuantity(quantityMilli: number, unit: Unit): string {
-  const value = quantityMilli / 1000;
-  const fixed = unit === 'kg' || unit === 'L' ? value.toFixed(3) : String(value);
-  return fixed.replace('.', ',');
-}
+export { formatQuantity, priceUnit } from '../domain/money';
 
 export function describeLine({ quantityMilli, unit, unitCents }: Pick<Item, 'quantityMilli' | 'unit' | 'unitCents'>): string {
   const quantity = `${formatQuantity(quantityMilli, unit)} ${unit}`;
