@@ -8,7 +8,7 @@ import type { Purchase } from '../domain/types';
 import { shareText } from '../services/share';
 import { useData } from '../storage/useData';
 import { AmountSheet } from './AmountSheet';
-import { paidText } from './amountText';
+import { leftoverText, paidText } from './amountText';
 import { Button } from './Button';
 import { plural } from './format';
 import { PriceTag } from './PriceTag';
@@ -28,7 +28,7 @@ export function FinishedFooter({ purchase }: { purchase: Purchase }) {
       <PriceTag
         caption={`${plural(items.length, 'item', 'itens')} · fechada`}
         cents={totalCents(items)}
-        detail={paidText(purchase)}
+        detail={[leftoverText(purchase), paidText(purchase)].filter(Boolean).join('\n')}
         hint="Mudar o valor pago"
         onPress={() => setPaying(true)}
       />
