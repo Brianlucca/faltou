@@ -40,7 +40,6 @@ function PurchaseGate({ data }: { data: Data }) {
   const purchase = usePurchaseParam(data);
   const found = purchase?.id;
 
-  // Fixa o id na URL: finalizar não pode fazer um link por mês pular para outra compra.
   useEffect(() => {
     if (!found) router.dismissTo('/');
     else if (found !== id) router.setParams({ id: found });
@@ -127,7 +126,6 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
         <ScrollView contentContainerClassName="px-4 pb-2">
           {finished && <FinishedNotice />}
           {(finished || month === monthKeyOf(new Date())) && <MissingBanner data={data} month={month} id={id} finished={finished} />}
-          {/* Só o que entra depois de a tela abrir é animado. */}
           <LayoutAnimationConfig skipEntering>
             {items.map((item) => (
               <SwipeRow key={item.id} onDelete={finished ? undefined : () => actions.remove(item, items.indexOf(item))}>
