@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Image, Text, useWindowDimensions, View } from 'react-native';
 
 import { IconButton } from './IconButton';
+import { useColors } from './theme';
 
 type Props = {
   title: string;
@@ -29,15 +30,16 @@ function useFittedTitle(title: string) {
 
 export function Header({ title, subtitle, onBack, right, logo }: Props) {
   const { size, onLines } = useFittedTitle(title);
+  const colors = useColors();
   return (
     <View className="flex-row items-center gap-3 px-4 py-2">
       {onBack && <IconButton name="chevron-left" label="Voltar" onPress={onBack} />}
       {logo && (
         <Image
-          source={require('../../assets/images/icon.png')}
+          source={require('../../assets/images/android-icon-monochrome.png')}
           accessibilityRole="image"
           accessibilityLabel="Logo do Faltou"
-          className="h-touch w-touch rounded-control"
+          style={{ width: 76, height: 76, margin: -14, tintColor: colors.primary }}
         />
       )}
       <View className="min-h-touch flex-1 justify-center">
