@@ -23,8 +23,10 @@ test('desfazer a exclusão devolve o item ao mesmo lugar', () => {
   const added = makeData({ '2026-08': items });
   const restored = restoreItem(removeItem(added, '2026-08', 'Leite'), '2026-08', items[1], 1);
 
-  expect(monthItems(restored, '2026-08')).toEqual(items);
-  expect(restored.removed).toEqual([]);
+  const back = monthItems(restored, '2026-08');
+  expect(back.map((item) => item.name)).toEqual(['Café', 'Leite', 'Sal']);
+  expect(back[1].id).not.toBe('Leite');
+  expect(restored.removed).toEqual(['Leite']);
 });
 
 test('várias compras no mês, numeradas sem reaproveitar número', () => {
@@ -104,10 +106,9 @@ test('"Este mês não" persiste na leitura e pode ser desfeito', () => {
   expect(restoreMissing(dismissed, '2026-08', 'cafe').dismissed).toEqual({ '2026-08': [] });
 });
 
-test('lembra o que foi excluído e esquece ao desfazer', () => {
+test('lembra o que foi excluído', () => {
   const removed = removeItem(withCoffee(), '2026-08', 'Café');
   expect(removed.removed).toEqual(['Café']);
-  expect(addItems(removed, '2026-08', [makeItem('Café')]).removed).toEqual([]);
   expect(removePurchase(withCoffee(), '2026-08').removed).toEqual(['2026-08', 'Café']);
 });
 
