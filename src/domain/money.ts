@@ -8,7 +8,6 @@ function priceDivisor(unit: Unit): number {
   return SUBUNITS.includes(unit) ? 1_000_000 : 1000;
 }
 
-/** Unidade a que o preço se refere. */
 export function priceUnit(unit: Unit): Unit {
   if (unit === 'g') return 'kg';
   return unit === 'mL' ? 'L' : unit;
@@ -43,14 +42,12 @@ export function formatCents(cents: number): string {
   return `${cents < 0 ? '-' : ''}R$ ${reais},${centavos}`;
 }
 
-/** `null` sem orçamento; `leftCents` negativo = estourou. */
 export function budgetStatus({ items, budget }: Pick<Purchase, 'items' | 'budget'>) {
   if (budget?.cents == null) return null;
   const total = totalCents(items);
   return { budgetCents: budget.cents, totalCents: total, leftCents: budget.cents - total };
 }
 
-/** `null` sem valor pago; `differenceCents` positivo = o caixa cobrou mais que o total do app. */
 export function paidStatus({ items, paid }: Pick<Purchase, 'items' | 'paid'>) {
   if (paid?.cents == null) return null;
   const total = totalCents(items);
