@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { AlertBox } from '../components/Alert';
@@ -18,14 +18,13 @@ import { TextLink } from '../components/TextLink';
 import { Toast } from '../components/Toast';
 import { UpdateNotice } from '../components/UpdateNotice';
 import { useNewPurchase } from '../components/useNewPurchase';
-import { monthItems, monthsOf, openPurchase, purchasesOf } from '../domain/data';
+import { monthItems, monthsOf, purchasesOf } from '../domain/data';
 import { findMissing } from '../domain/missing';
 import { formatCents, totalCents } from '../domain/money';
 import { monthKeyOf, monthName, previousMonth } from '../domain/month';
 import type { Data, MonthKey } from '../domain/types';
 import { useData } from '../storage/useData';
 
-let openedCurrent = false;
 let lastTab: HomeTab = 'purchases';
 
 export default function Home() {
@@ -34,15 +33,6 @@ export default function Home() {
 
 function HomeScreen({ data }: { data: Data }) {
   const [tab, setTab] = useState(lastTab);
-  const current = monthKeyOf(new Date());
-  const open = openPurchase(data, current)?.id;
-
-  useEffect(() => {
-    if (openedCurrent) return;
-    openedCurrent = true;
-    if (open) router.push(`/compra?id=${open}`);
-  }, [open]);
-
   const changeTab = (next: HomeTab) => {
     lastTab = next;
     setTab(next);
