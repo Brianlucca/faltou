@@ -10,7 +10,6 @@ function exchange(db: Firestore, uid: string, local: List | undefined): Promise<
     const stored: unknown = (await transaction.get(reference)).data()?.entries;
     const remote = readList(stored);
     const merged = mergeList(local, remote.list);
-    // Entradas ilegíveis voltam como estavam; um mapa ilegível não é regravado.
     const writable = remote.lossless || Object.keys(remote.unreadable).length > 0;
     if (writable && !sameList(merged, remote.list)) {
       transaction.set(reference, { entries: { ...merged, ...remote.unreadable } });
@@ -19,7 +18,6 @@ function exchange(db: Firestore, uid: string, local: List | undefined): Promise<
   });
 }
 
-/** Devolve `true` quando a nuvem trouxe algo novo para o aparelho. */
 export async function syncList(db: Firestore, uid: string): Promise<boolean> {
   const merged = await withTimeout(exchange(db, uid, (await loadData()).list));
   let changed = false;
