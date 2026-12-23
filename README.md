@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/design/logo.svg" width="128" alt="Logo do Faltou: etiqueta de preço amarela com uma lista em que o último item está tracejado em vermelho"></p>
+<p align="center"><img src="docs/design/logo.svg" width="128" alt="Logo do Faltou: carrinho de mercado amarelo com um item tracejado, o que faltou, caindo nele"></p>
 
 # Faltou
 
