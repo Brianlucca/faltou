@@ -7,6 +7,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        brand: '#2A3BC4', 'on-brand': '#FFFFFF', 'brand-missing': '#B3261E',
         bg: c('bg'), surface: c('surface'), surface2: c('surface2'), ink: c('ink'), muted: c('muted'),
         line: c('line'), field: c('field'), primary: c('primary'), 'on-primary': c('on-primary'), tag: c('tag'),
         'on-tag': c('on-tag'), missing: c('missing'), 'missing-soft': c('missing-soft'), ok: c('ok'),
