@@ -1,4 +1,3 @@
-// Os tipos públicos de `firebase/auth` omitem a função que só existe no pacote React Native.
 import type { Persistence } from 'firebase/auth';
 
 declare module 'firebase/auth' {
