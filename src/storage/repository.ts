@@ -37,7 +37,6 @@ async function backup(raw: string): Promise<void> {
 
 type Loaded = {
   data: Data;
-  /** O conteúdo salvo tinha partes ilegíveis; uma cópia foi guardada. */
   recovered: boolean;
 };
 
@@ -46,7 +45,6 @@ async function read(): Promise<Loaded> {
   if (raw === null) return { data: emptyData(), recovered: false };
   const stored = parseJson(raw);
   const { data, lossless } = readData(stored);
-  // Antes de converter o formato antigo, guarda o original.
   if (!lossless || isLegacy(stored)) await backup(raw);
   return { data, recovered: !lossless };
 }
