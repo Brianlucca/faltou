@@ -19,7 +19,6 @@ type Fields = Record<'name' | 'quantity' | 'unit' | 'price' | 'total', string>;
 
 const NUMBER = String.raw`\d+(?:[.,]\d+)*`;
 const MONEY = String.raw`(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2,4}`;
-// Com os rótulos "Vl. Unit." e "Vl. Total", o portal pode omitir os centavos ("67").
 const LABELLED_MONEY = String.raw`(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,4})?`;
 const TABLE_UNITS = 'UNID|UND|UN|KG|GR|G|ML|LT|L|PCT|PC|CX|DZ';
 
@@ -48,7 +47,6 @@ function toNumber(text: string): number {
   return Number(text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text);
 }
 
-// Em dinheiro o ponto é sempre milhar: "1.000" são mil reais.
 function toReais(text: string): number {
   return Number(text.replace(/\./g, '').replace(',', '.'));
 }
@@ -62,7 +60,6 @@ function toItem(fields: Fields): ReceiptItem | null {
   const knownUnit = UNIT_ALIASES[fields.unit.toLowerCase()];
   const unit = knownUnit ?? 'un';
   const printedCents = toCents(fields.price);
-  // O cupom cota g e mL pela própria unidade; o app guarda o preço por kg e por L.
   const unitCents = unit === 'g' || unit === 'mL' ? Math.round(toReais(fields.price) * 100_000) : printedCents;
   const total = toCents(fields.total);
   const computed = lineCents({ quantityMilli, unit, unitCents });
@@ -79,7 +76,6 @@ function toItem(fields: Fields): ReceiptItem | null {
 }
 
 function matchItems(text: string, pattern: RegExp): ReceiptItem[] {
-  // Grupos numerados de propósito: no Hermes, grupos nomeados chegam sem `groups` e o app fecha.
   return [...text.matchAll(pattern)]
     .map(([, name, quantity, unit, price, total]) => toItem({ name, quantity, unit, price, total }))
     .filter((item): item is ReceiptItem => item !== null);
