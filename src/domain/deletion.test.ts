@@ -6,13 +6,11 @@ import type { Data } from './types';
 
 const MONTH = '2026-08';
 
-/** O que `push` grava e a próxima sincronização lê. */
 function uploaded(data: Data): Data {
   const purchases = JSON.parse(JSON.stringify(data.purchases));
   return readRemote([[MONTH, { purchases }]], data.removed ?? []).data;
 }
 
-/** Um aparelho sincroniza com a nuvem e devolve os dois lados. */
 function sync(device: Data, cloud: Data): [Data, Data] {
   const merged = mergeData(device, cloud);
   return [merged, uploaded(merged)];
@@ -36,7 +34,6 @@ test.each([
 
   [phone, cloud] = sync(remove(phone, id), cloud);
   [other, cloud] = sync(other, cloud);
-  // Aparelho reinstalado: só tem o que vem da nuvem.
   const [fresh] = sync(emptyData(), cloud);
   [phone] = sync(phone, cloud);
 
