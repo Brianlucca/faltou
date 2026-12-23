@@ -1,29 +1,28 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { useAuth, type User } from '../services/auth';
+import { useAuth } from '../services/auth';
 import { AlertBox } from './Alert';
 import { Button } from './Button';
 import { Field } from './Field';
 import { IconButton } from './IconButton';
 import { Sheet } from './Sheet';
 
-type Props = { user: User; onClose: () => void; onDeleted: () => void };
+type Props = { onClose: () => void; onDeleted: () => void };
 
-export function DeleteAccountSheet({ user, onClose, onDeleted }: Props) {
+export function DeleteAccountSheet({ onClose, onDeleted }: Props) {
   const { deleteAccount } = useAuth();
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const usesPassword = user.methods.includes('password');
-  const usesGoogle = user.methods.includes('google');
 
   const remove = async () => {
-    if (usesPassword && !usesGoogle && !password) return setError('Digite a senha para excluir a conta');
+    if (!password) return setError('Digite a senha para excluir a conta');
     setBusy(true);
     setError(null);
     try {
-      if (await deleteAccount(password || undefined)) onDeleted();
+      await deleteAccount(password);
+      onDeleted();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Não consegui excluir a conta');
     } finally {
@@ -55,21 +54,14 @@ export function DeleteAccountSheet({ user, onClose, onDeleted }: Props) {
       <Text className="text-body text-ink">
         <Text className="font-bold">Neste aparelho nada muda:</Text> suas compras continuam aqui.
       </Text>
-      {usesPassword ? (
-        <>
-          <Field
-            label="Sua senha"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="password"
-          />
-          {usesGoogle && <Text className="text-caption text-muted">Ou deixe em branco para confirmar com o Google.</Text>}
-        </>
-      ) : (
-        <Text className="text-caption text-muted">O Google vai pedir para você confirmar quem é.</Text>
-      )}
+      <Field
+        label="Sua senha"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoCapitalize="none"
+        autoComplete="password"
+      />
     </Sheet>
   );
 }
