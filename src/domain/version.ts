@@ -19,7 +19,6 @@ export function isNewer(latest: string, current: string): boolean {
   return false;
 }
 
-/** Só as releases do próprio app: a resposta da API não pode mandar a pessoa para outro lugar. */
 export function releaseUrl(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   try {
@@ -37,7 +36,6 @@ export function releaseUrl(value: unknown): string | null {
   }
 }
 
-/** Resposta de `GET /v1/version`: `{ latest, url }`. */
 export function readUpdate(payload: unknown, current: string): Update | null {
   if (!isRecord(payload)) return null;
   const { latest } = payload;
