@@ -7,13 +7,10 @@ import { CloudSync } from '../services/CloudSync';
 import { loadState, updateData } from './repository';
 
 type DataStore = {
-  /** `null` enquanto carrega ou se a leitura falhou. */
   data: Data | null;
   failed: boolean;
-  /** Havia dado salvo ilegível; uma cópia foi guardada e a tela deve avisar. */
   recovered: boolean;
   reload: () => Promise<void>;
-  /** Rejeita se não conseguir salvar. */
   update: (change: (data: Data) => Data) => Promise<void>;
   dismissMissing: (month: MonthKey, key: string) => Promise<void>;
   restoreMissing: (month: MonthKey, key: string) => Promise<void>;
