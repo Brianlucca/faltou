@@ -6,7 +6,6 @@ export function readConfig(env: Record<string, string | undefined>): FirebaseOpt
   return { apiKey, authDomain, projectId, appId, databaseURL: databaseURL || undefined };
 }
 
-// O Expo só embute variáveis lidas pelo nome completo.
 export const firebaseConfig = readConfig({
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
