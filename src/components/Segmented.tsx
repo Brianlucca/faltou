@@ -1,0 +1,25 @@
+import { Pressable, Text, View } from 'react-native';
+
+type Option<T> = { value: T; label: string };
+
+type Props<T> = { options: Option<T>[]; value: T; onChange: (value: T) => void };
+
+export function Segmented<T extends string>({ options, value, onChange }: Props<T>) {
+  return (
+    <View className="flex-row rounded-control bg-surface2 p-1">
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(option.value)}
+            className={`min-h-touch flex-1 items-center justify-center rounded-[10px] border-[1.5px] ${selected ? 'border-field bg-surface' : 'border-transparent'}`}>
+            <Text className={`text-body text-ink ${selected ? 'font-bold' : ''}`}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
