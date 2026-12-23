@@ -1,12 +1,14 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { vars } from 'nativewind';
 import { useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { LockGate } from '../components/LockGate';
 import { Opening } from '../components/Opening';
+import { cssVariables } from '../components/palettes';
 import { paintSystemBackground } from '../components/systemBackground';
 import { useColors } from '../components/theme';
 import { loadThemeMode } from '../components/themeMode';
@@ -28,13 +30,15 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <DataProvider>
-        {!opening && <StatusBar style={dark ? 'light' : 'dark'} />}
-        <LockGate hold={opening}>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
-        </LockGate>
-        {opening && <Opening onDone={() => setOpening(false)} />}
-      </DataProvider>
+      <View style={[{ flex: 1 }, vars(cssVariables(colors))]}>
+        <DataProvider>
+          {!opening && <StatusBar style={dark ? 'light' : 'dark'} />}
+          <LockGate hold={opening}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+          </LockGate>
+          {opening && <Opening onDone={() => setOpening(false)} />}
+        </DataProvider>
+      </View>
     </GestureHandlerRootView>
   );
 }
