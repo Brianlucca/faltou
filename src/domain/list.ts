@@ -84,6 +84,17 @@ export function untickList(data: Data, itemIds: string[], now = Date.now()): Dat
   return withEntries(data, ticked.map((entry) => change(entry, { done: false, doneBy: undefined }, now)));
 }
 
+/** Passa a marca do item que saiu para o de mesmo nome que entrou no lugar. */
+export function moveTicks(data: Data, fromIds: string[], items: Item[], now = Date.now()): Data {
+  const from = new Set(fromIds);
+  const moved = allEntries(data).flatMap((entry) => {
+    if (entry.deleted || !entry.done || !entry.doneBy || !from.has(entry.doneBy)) return [];
+    const heir = items.find((item) => itemKey(item.name) === entry.id);
+    return heir ? [change(entry, { doneBy: heir.id }, now)] : [];
+  });
+  return withEntries(data, moved);
+}
+
 function rank(entry: ListEntry): number {
   if (entry.deleted) return 2;
   return entry.done ? 1 : 0;
