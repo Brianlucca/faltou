@@ -12,10 +12,8 @@ type Props = {
 
 const TITLE_SIZE = 28;
 const MAX_SCALE = 1.4;
-/** Largura média de uma letra em negrito, em relação ao tamanho da fonte. */
 const LETTER = 0.6;
 
-/** Uma palavra só não tem onde quebrar: a fonte diminui até caber, em vez de cortar. */
 function useFittedSize(title: string, taken: number): number | undefined {
   const { width, fontScale } = useWindowDimensions();
   if (title.includes(' ')) return undefined;
