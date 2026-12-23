@@ -18,7 +18,6 @@ function getThemeMode(): ThemeMode {
   return mode;
 }
 
-/** Vale para o `useColorScheme` e para as variáveis do NativeWind. Na web o app só segue o sistema. */
 function apply(next: ThemeMode): void {
   mode = next;
   if (Platform.OS !== 'web') Appearance.setColorScheme(next === 'auto' ? 'unspecified' : next);
