@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Image, Text, useWindowDimensions, View } from 'react-native';
 
 import { IconButton } from './IconButton';
 
@@ -8,30 +8,47 @@ type Props = {
   subtitle?: string;
   onBack?: () => void;
   right?: ReactNode;
+  logo?: boolean;
 };
 
 const TITLE_SIZE = 28;
+const MIN_SIZE = 18;
 const MAX_SCALE = 1.4;
-const LETTER = 0.6;
 
-function useFittedSize(title: string, taken: number): number | undefined {
+function useFittedTitle(title: string) {
   const { width, fontScale } = useWindowDimensions();
-  if (title.includes(' ')) return undefined;
-  const size = (width - taken) / (title.length * LETTER * Math.min(fontScale, MAX_SCALE));
-  return size < TITLE_SIZE ? Math.floor(size) : undefined;
+  const key = `${title}:${width}:${fontScale}`;
+  const [fit, setFit] = useState({ key, size: TITLE_SIZE });
+  const size = fit.key === key ? fit.size : TITLE_SIZE;
+  const allowed = title.includes(' ') ? 2 : 1;
+  const onLines = (lines: number) => {
+    if (lines > allowed && size > MIN_SIZE) setFit({ key, size: size - 2 });
+  };
+  return { size, onLines };
 }
 
-export function Header({ title, subtitle, onBack, right }: Props) {
-  const fitted = useFittedSize(title, 32 + (onBack ? 60 : 0) + (right ? 60 : 0));
+export function Header({ title, subtitle, onBack, right, logo }: Props) {
+  const { size, onLines } = useFittedTitle(title);
   return (
     <View className="flex-row items-center gap-3 px-4 py-2">
       {onBack && <IconButton name="chevron-left" label="Voltar" onPress={onBack} />}
+      {logo && (
+        <Image
+          source={require('../../assets/images/icon.png')}
+          accessibilityRole="image"
+          accessibilityLabel="Logo do Faltou"
+          className="h-touch w-touch rounded-control"
+        />
+      )}
       <View className="min-h-touch flex-1 justify-center">
         <Text
           accessibilityRole="header"
           maxFontSizeMultiplier={MAX_SCALE}
-          style={fitted ? { fontSize: fitted, lineHeight: fitted + 6 } : undefined}
-          className="w-full text-title font-extrabold text-ink">
+          textBreakStrategy="simple"
+          android_hyphenationFrequency="none"
+          onTextLayout={(event) => onLines(event.nativeEvent.lines.length)}
+          style={{ fontSize: size, lineHeight: size + 6 }}
+          className="w-full font-extrabold text-ink">
           {title}
         </Text>
         {subtitle && <Text className="text-caption text-muted">{subtitle}</Text>}
