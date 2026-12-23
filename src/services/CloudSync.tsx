@@ -9,7 +9,6 @@ import { resetSyncStatus, setSyncStatus } from './syncStatus';
 const DELAY_MS = 2000;
 const FAILED = 'Não consegui sincronizar. Tento de novo depois.';
 
-/** Muda a cada volta do app para a frente. */
 function useResume(): number {
   const [count, setCount] = useState(0);
   useEffect(() => {
@@ -32,7 +31,6 @@ async function run(cloud: Cloud, uid: string, reload: () => Promise<void>): Prom
     });
     if (changed) await reload();
   } catch {
-    // Falha (sem rede) fica para a próxima mudança ou abertura do app.
     setSyncStatus({ error: FAILED });
   } finally {
     setSyncStatus({ syncing: false });
