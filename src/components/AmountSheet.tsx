@@ -11,7 +11,6 @@ type Props = {
   label: string;
   note?: string;
   initial: number | null;
-  /** `null` apaga o valor. */
   onSave: (cents: number | null) => Promise<void>;
   onClose: () => void;
 };
