@@ -2,7 +2,6 @@ import { allPurchases, isFinished, purchasesOf, setFinished } from './data';
 import type { Data, MonthKey, Purchase } from './types';
 
 function localFirst<T extends object>(local?: T, remote?: T): T | undefined {
-  // O primeiro espalhamento só mantém a ordem das chaves locais.
   const joined = { ...local, ...remote, ...local } as T;
   return Object.keys(joined).length ? joined : undefined;
 }
@@ -15,12 +14,10 @@ function highest(local: Data['lastNumber'], remote: Data['lastNumber']): Data['l
   return Object.keys(joined).length ? joined : undefined;
 }
 
-/** Vence o registro mais recente; no empate, o do aparelho. */
 function latest<T extends { at: number }>(local?: T, remote?: T): T | undefined {
   return remote && remote.at > (local?.at ?? -1) ? remote : local;
 }
 
-/** Chegou item em compra que este aparelho tinha fechado: reabre, para ele não entrar escondido. */
 function joinPurchase(data: Data, remote: Purchase, incoming: Purchase['items'], now: number): Data {
   const local = data.purchases[remote.id]!;
   const finished = latest(local.finished, remote.finished);
@@ -50,7 +47,6 @@ function arrive(data: Data, purchase: Purchase): Data {
   };
 }
 
-/** Tira o que foi excluído em algum aparelho; compra excluída com item novo fica só com ele. */
 function withoutDeleted(data: Data, removed: Set<string>): Data {
   const purchases: Data['purchases'] = {};
   for (const purchase of allPurchases(data)) {
@@ -60,11 +56,6 @@ function withoutDeleted(data: Data, removed: Set<string>): Data {
   return { ...data, purchases };
 }
 
-/**
- * Exclusão vale em todo aparelho. No resto o aparelho vence: da nuvem só entra o que ele não tem.
- * "Este mês não" da nuvem só vale para mês sem registro local.
- * Exceção: finalizar, reabrir, orçamento e valor pago, em que vence o mais recente.
- */
 export function mergeData(local: Data, remote: Data, now = Date.now()): Data {
   const removed = new Set([...(local.removed ?? []), ...(remote.removed ?? [])]);
   let merged = withoutDeleted(local, removed);
