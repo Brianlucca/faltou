@@ -4,10 +4,15 @@ import { ScrollView, Text } from 'react-native';
 
 import { AccountCard } from '../components/AccountCard';
 import { BiometricSetting } from '../components/BiometricSetting';
+import { Button } from '../components/Button';
 import { Header } from '../components/Header';
+import { openOutside } from '../components/openOutside';
 import { Screen } from '../components/Screen';
 import { ThemeSetting } from '../components/ThemeSetting';
 import { UpdateNotice } from '../components/UpdateNotice';
+
+// Endereço da landing page; sem ele o botão não aparece.
+const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL;
 
 export default function Settings() {
   return (
@@ -20,6 +25,12 @@ export default function Settings() {
         <AccountCard />
         <Section title="Segurança" />
         <BiometricSetting />
+        {SITE_URL?.startsWith('https://') && (
+          <>
+            <Section title="Sobre" />
+            <Button label="Abrir o site do Faltou" icon="external-link" variant="ghost" onPress={() => openOutside(SITE_URL)} />
+          </>
+        )}
         <Text className="mt-6 text-center text-caption text-muted">Faltou · versão {Constants.expoConfig?.version}</Text>
       </ScrollView>
     </Screen>
