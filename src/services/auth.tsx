@@ -8,7 +8,6 @@ export type { User };
 type Actions = Pick<Cloud, 'signIn' | 'signUp' | 'signOut' | 'resetPassword' | 'deleteAccount'>;
 
 type AuthStore = Actions & {
-  /** `false` sem as variáveis do Firebase: a tela deve esconder o login. */
   configured: boolean;
   user: User | null;
 };
