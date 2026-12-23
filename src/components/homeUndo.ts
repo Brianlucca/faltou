@@ -22,7 +22,6 @@ function current(): UndoNotice | null {
   return notice;
 }
 
-/** Desfazer que sobrevive à troca de tela: aparece no início e na compra. */
 export function showHomeUndo(message: string, undo: () => Promise<void>): void {
   clearTimeout(timer);
   timer = setTimeout(() => publish(null), DURATION);
