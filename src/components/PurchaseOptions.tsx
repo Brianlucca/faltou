@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { purchaseName, removePurchase, renamePurchase, restorePurchase, setBudget } from '../domain/data';
+import { isFinished, purchaseName, removePurchase, renamePurchase, restorePurchase, setBudget } from '../domain/data';
 import { formatCents, totalCents } from '../domain/money';
 import { monthName } from '../domain/month';
 import { purchaseText } from '../domain/share';
@@ -9,7 +9,7 @@ import type { Purchase } from '../domain/types';
 import { shareText } from '../services/share';
 import { useData } from '../storage/useData';
 import { AmountSheet } from './AmountSheet';
-import { budgetText } from './amountText';
+import { budgetText, leftoverText } from './amountText';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Field } from './Field';
@@ -92,7 +92,7 @@ export function PurchaseOptions({ purchase, onClose }: { purchase: Purchase; onC
       />
       {error && <Text className="text-caption text-missing">{error}</Text>}
       <Button label="Salvar nome" onPress={rename} />
-      <Button label={budgetText(purchase)} icon="target" variant="ghost" onPress={() => setStep('budget')} />
+      <Button label={(isFinished(purchase) && leftoverText(purchase)) || budgetText(purchase)} icon="target" variant="ghost" onPress={() => setStep('budget')} />
       {items.length > 0 && <Button label="Compartilhar resumo" icon="share-2" variant="ghost" onPress={share} />}
       <Button label="Excluir compra" icon="trash-2" variant="danger" onPress={() => setStep('confirm')} />
     </Sheet>
