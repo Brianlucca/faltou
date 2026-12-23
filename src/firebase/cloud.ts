@@ -24,7 +24,6 @@ const GONE = ['auth/user-not-found', 'auth/user-token-expired', 'auth/user-disab
 
 let queue: Promise<unknown> = Promise.resolve();
 
-/** Sincronização e exclusão da conta nunca correm juntas. */
 function exclusive<T>(task: () => Promise<T>): Promise<T> {
   const result = queue.then(task);
   queue = result.catch(() => undefined);
@@ -71,7 +70,6 @@ export function firebaseCloud(): Cloud | null {
   if (!firebase) return null;
   const { auth, db } = firebase;
 
-  // Entrar de novo de propósito encerra uma exclusão que ficou pela metade.
   const enter = (action: () => Promise<unknown>) =>
     translated(async () => {
       await action();
@@ -89,7 +87,6 @@ export function firebaseCloud(): Cloud | null {
         try {
           await sendPasswordResetEmail(auth, email.trim());
         } catch (error) {
-          // Não revela se o e-mail tem conta.
           if ((error as { code?: string }).code !== 'auth/user-not-found') throw error;
         }
       }, 'Não consegui enviar o link agora'),
@@ -98,7 +95,6 @@ export function firebaseCloud(): Cloud | null {
         const user = auth.currentUser;
         if (!user?.email) throw new CloudError('Entre na conta para excluí-la');
         if (!password) throw new CloudError('Digite a senha para excluir a conta');
-        // Também garante que há internet antes de apagar qualquer coisa.
         await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
         await exclusive(() => eraseAccount(db, user));
       }, 'Não consegui excluir a conta. Verifique a internet e tente de novo.'),
