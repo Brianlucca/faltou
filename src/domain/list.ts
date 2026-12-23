@@ -12,14 +12,12 @@ function allEntries(data: Data): ListEntry[] {
   return Object.values(data.list ?? {}) as ListEntry[];
 }
 
-/** Sem os excluídos: primeiro o que falta comprar, cada grupo na ordem em que entrou. */
 export function listEntries(data: Data): ListEntry[] {
   return allEntries(data)
     .filter((entry) => !entry.deleted)
     .sort((a, b) => Number(a.done) - Number(b.done) || a.createdAt - b.createdAt);
 }
 
-/** O instante sempre avança, para a mudança local superar a que ela viu, mesmo com relógio atrasado. */
 function change(entry: ListEntry, patch: Partial<ListEntry>, now: number): ListEntry {
   const next = { ...entry, ...patch, updatedAt: Math.max(now, entry.updatedAt + 1) };
   if (!next.deleted) delete next.deleted;
@@ -39,11 +37,9 @@ function edit(data: Data, id: string, accepts: (entry: ListEntry) => boolean, pa
   return entry && accepts(entry) ? withEntries(data, [change(entry, patch, now)]) : data;
 }
 
-/** Adicionar um nome já marcado ou excluído o devolve à lista como pendente. */
 export function addEntry(data: Data, name: string, now = Date.now()): Data {
   const clean = name.trim();
   const id = clean ? itemKey(clean) : '';
-  // O Firestore reserva nomes de campo entre dois sublinhados.
   if (!id || /^__.*__$/.test(id)) return data;
   const entry = entryOf(data.list, id);
   if (!entry) return withEntries(data, [{ id, name: clean, createdAt: now, updatedAt: now, done: false }]);
@@ -69,7 +65,6 @@ export function clearDone(data: Data, now = Date.now()): Data {
   return withEntries(data, done.map((entry) => change(entry, { deleted: true }, now)));
 }
 
-/** Marca o que foi comprado; `doneBy` guarda o item, para desmarcar se ele for excluído. */
 export function tickList(data: Data, items: Item[], now = Date.now()): Data {
   return items.reduce(
     (next, item) =>
@@ -84,7 +79,6 @@ export function untickList(data: Data, itemIds: string[], now = Date.now()): Dat
   return withEntries(data, ticked.map((entry) => change(entry, { done: false, doneBy: undefined }, now)));
 }
 
-/** Passa a marca do item que saiu para o de mesmo nome que entrou no lugar. */
 export function moveTicks(data: Data, fromIds: string[], items: Item[], now = Date.now()): Data {
   const from = new Set(fromIds);
   const moved = allEntries(data).flatMap((entry) => {
@@ -125,7 +119,6 @@ function sameEntry(a: ListEntry, b: ListEntry): boolean {
   );
 }
 
-/** Compara entrada por entrada: a ordem das chaves que volta da nuvem não é a do aparelho. */
 export function sameList(a: List = {}, b: List = {}): boolean {
   const ids = Object.keys(a);
   return (
