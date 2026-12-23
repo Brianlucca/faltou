@@ -43,3 +43,7 @@ example
 /ios
 /android
 *.apk
+
+# private notes
+.claude/
+docs/plano.md
