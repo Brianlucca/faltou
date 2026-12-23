@@ -2,11 +2,8 @@ import { useSyncExternalStore } from 'react';
 
 export type SyncStatus = {
   syncing: boolean;
-  /** Desde que o app abriu; `null` se ainda não houve. */
   lastSuccessAt: number | null;
-  /** Mensagem em português da última tentativa; `null` se deu certo. */
   error: string | null;
-  /** A exclusão da conta parou no meio: a sincronização fica pausada até repetir. */
   deletionPending: boolean;
 };
 
