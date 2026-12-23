@@ -8,7 +8,7 @@ import { LockScreen } from './LockScreen';
 
 type Status = 'loading' | 'locked' | 'open';
 
-export function LockGate({ children }: { children: ReactNode }) {
+export function LockGate({ children, hold }: { children: ReactNode; hold?: boolean }) {
   const [status, setStatus] = useState<Status>('loading');
   const current = useRef(status);
   // As telas só montam depois do primeiro desbloqueio: nada abre antes dele.
@@ -44,7 +44,7 @@ export function LockGate({ children }: { children: ReactNode }) {
     <View className="flex-1">
       <LockedContext value={status !== 'open'}>{opened && children}</LockedContext>
       {!opened && <View className="flex-1 bg-bg" />}
-      {status === 'locked' && (
+      {status === 'locked' && !hold && (
         <Modal visible statusBarTranslucent navigationBarTranslucent onRequestClose={() => BackHandler.exitApp()}>
           <LockScreen
             onUnlock={unlock}
