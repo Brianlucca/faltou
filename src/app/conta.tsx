@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, Text, View, type TextInputInstance } from 'react-native';
 
 import { AlertBox } from '../components/Alert';
 import { Button } from '../components/Button';
@@ -8,8 +8,10 @@ import { DeleteAccountSheet } from '../components/DeleteAccountSheet';
 import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
 import { Header } from '../components/Header';
+import { IconButton } from '../components/IconButton';
 import { PasswordReset } from '../components/PasswordReset';
 import { Screen } from '../components/Screen';
+import { Segmented } from '../components/Segmented';
 import { SyncLine } from '../components/SyncLine';
 import { useKeyboardVisible } from '../components/useKeyboardVisible';
 import { useAuth, type User } from '../services/auth';
@@ -25,6 +27,9 @@ export default function Account() {
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const keyboard = useKeyboardVisible();
+  const [mode, setMode] = useState<'in' | 'up'>('in');
+  const [visible, setVisible] = useState(false);
+  const passwordInput = useRef<TextInputInstance>(null);
 
   if (!configured) return <Redirect href="/" />;
 
@@ -52,10 +57,11 @@ export default function Account() {
         user ? (
           <Button label="Sair da conta" variant="ghost" disabled={busy} onPress={() => run(signOut)} />
         ) : (
-          <>
-            <Button label="Entrar" disabled={busy} onPress={submit(signIn)} />
-            {!keyboard && <Button label="Criar conta" variant="ghost" disabled={busy} onPress={submit(signUp)} />}
-          </>
+          <Button
+            label={busy ? 'Aguarde…' : mode === 'in' ? 'Entrar' : 'Criar conta'}
+            disabled={busy}
+            onPress={submit(mode === 'in' ? signIn : signUp)}
+          />
         )
       }>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-3 px-4 pb-4">
@@ -76,9 +82,46 @@ export default function Account() {
             {!keyboard && (
               <Text className="text-body text-muted">Entre para guardar uma cópia das compras na nuvem. O app funciona sem conta.</Text>
             )}
-            <Field label="E-mail" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
-            <Field label="Senha" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="password" />
-            <PasswordReset key={email} email={email} label="Esqueci minha senha" />
+            <Segmented<'in' | 'up'>
+              value={mode}
+              onChange={(next) => {
+                setMode(next);
+                setError(null);
+              }}
+              options={[
+                { value: 'in', label: 'Entrar' },
+                { value: 'up', label: 'Criar conta' },
+              ]}
+            />
+            <Field
+              label="E-mail"
+              defaultValue={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordInput.current?.focus()}
+            />
+            <Field
+              ref={passwordInput}
+              label={mode === 'in' ? 'Senha' : 'Crie uma senha (6 ou mais)'}
+              defaultValue={password}
+              onChangeText={setPassword}
+              secureTextEntry={!visible}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+              returnKeyType="done"
+              onSubmitEditing={submit(mode === 'in' ? signIn : signUp)}
+              trailing={
+                <IconButton name={visible ? 'eye-off' : 'eye'} label={visible ? 'Esconder a senha' : 'Mostrar a senha'} onPress={() => setVisible(!visible)} />
+              }
+            />
+            {mode === 'in' && <PasswordReset key={email} email={email} label="Esqueci minha senha" />}
           </>
         )}
       </ScrollView>
