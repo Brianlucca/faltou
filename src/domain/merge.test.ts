@@ -37,10 +37,12 @@ test('não traz de volta item nem compra excluídos', () => {
   expect(mergeData(emptied, remote).purchases).toEqual({});
 });
 
-test('exclusão feita em outro aparelho não apaga o dado local', () => {
+test('exclusão feita em outro aparelho também apaga aqui', () => {
   const local = makeData({ '2026-08': [makeItem('Café')] });
   const remote = makeData({}, { removed: ['2026-08', 'Café'] });
-  expect(mergeData(local, remote)).toEqual(local);
+  const merged = mergeData(local, remote);
+  expect(merged.purchases).toEqual({});
+  expect(merged.removed).toEqual(['2026-08', 'Café']);
 });
 
 test('dispensa desfeita no aparelho não volta da nuvem', () => {
