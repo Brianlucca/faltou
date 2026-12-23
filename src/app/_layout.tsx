@@ -11,6 +11,8 @@ import { Opening } from '../components/Opening';
 import { cssVariables } from '../components/palettes';
 import { paintSystemBackground } from '../components/systemBackground';
 import { useColors } from '../components/theme';
+import { Tutorial } from '../components/Tutorial';
+import { loadTutorial } from '../components/tutorialState';
 import { loadThemeMode } from '../components/themeMode';
 import '../global.css';
 import { DataProvider } from '../storage/useData';
@@ -23,6 +25,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     loadThemeMode();
+    loadTutorial();
   }, []);
   useEffect(() => {
     paintSystemBackground(colors.bg);
@@ -36,6 +39,7 @@ export default function RootLayout() {
           <LockGate hold={opening}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
           </LockGate>
+          {!opening && <Tutorial />}
           {opening && <Opening onDone={() => setOpening(false)} />}
         </DataProvider>
       </View>

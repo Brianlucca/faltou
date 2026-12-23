@@ -126,7 +126,7 @@ export function ReviewStep({ data, receipt, month, purchaseId, draft: { rows, mo
         </>
       }>
       <ScrollView contentContainerClassName="px-4 pb-4">
-        <Text className="mb-3 text-body text-ink">Toque em uma linha para corrigir. Nada é somado antes de você confirmar.</Text>
+        <Text className="mb-3 text-body text-ink">Algo veio errado? Toque no item (no lápis) para corrigir. Nada é somado antes de você confirmar.</Text>
         <View className="mb-2 flex-row flex-wrap gap-2">
           {months.map((key) => (
             <Chip key={key} label={`${monthTitle(key)} ${key.slice(0, 4)}`} selected={key === target} onPress={() => setTarget(key)} />
