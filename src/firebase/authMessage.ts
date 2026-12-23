@@ -6,8 +6,6 @@ const MESSAGES: Record<string, string> = {
   'auth/email-already-in-use': 'Esse e-mail já tem conta',
   'auth/admin-restricted-operation': 'Cadastro desativado',
   'auth/weak-password': 'A senha precisa de pelo menos 6 caracteres',
-  'auth/account-exists-with-different-credential': 'Esse e-mail já tem conta. Entre com e-mail e senha.',
-  'auth/user-mismatch': 'Escolha a mesma conta em que você entrou',
   'auth/requires-recent-login': 'Saia, entre de novo e repita',
   'auth/user-disabled': 'Essa conta está desativada',
   'auth/network-request-failed': 'Sem internet',
