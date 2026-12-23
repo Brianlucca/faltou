@@ -15,3 +15,9 @@ O leitor de itens foi escrito sem um cupom real da Bahia. Precisa de um cupom re
 
 ## Código de barras de produto é outra coisa
 EAN identifica o produto, não traz preço (o preço é de cada mercado) nem a sua compra.
+
+## Certificado incluído no app
+
+`certs/icp_brasil_v10.pem` é a raiz ICP-Brasil v10, baixada de https://acraiz.icpbrasil.gov.br/credenciadas/RAIZ/ICP-Brasilv10.crt
+
+SHA-256: `6E:0B:FF:06:9A:26:99:4C:15:DE:2C:48:88:CC:54:AF:84:88:2E:54:95:B7:FB:F6:6B:E9:CC:FF:EC:74:89:F6`

@@ -9,6 +9,7 @@ const VARIANTS = {
   ghost: { box: 'min-h-touch border-[1.5px] border-field', text: 'text-ink text-body', tone: 'ink' },
   camera: { box: 'min-h-touch border-[1.5px] border-[#8b9a91]', text: 'text-white text-body', tone: 'white' },
   danger: { box: 'min-h-touch', text: 'text-missing text-body', tone: 'missing' },
+  destroy: { box: 'min-h-action bg-missing', text: 'text-on-primary text-item', tone: 'onPrimary' },
   off: { box: 'min-h-action bg-surface2', text: 'text-muted text-body', tone: 'muted' },
 } satisfies Record<string, { box: string; text: string; tone: Tone }>;
 

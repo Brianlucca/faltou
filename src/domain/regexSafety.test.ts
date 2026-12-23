@@ -10,7 +10,6 @@ function sources(dir: string): string[] {
   });
 }
 
-// O Node aceita grupos nomeados, o Hermes do aparelho não os entrega: o erro só aparece no celular.
 test('nenhum regex usa grupo nomeado', () => {
   const offenders = sources(join(__dirname, '..')).filter((path) => /\(\?<[A-Za-z]/.test(readFileSync(path, 'utf8')));
   expect(offenders).toEqual([]);

@@ -4,6 +4,7 @@ const c = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 module.exports = {
   content: ['./src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {

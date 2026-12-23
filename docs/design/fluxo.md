@@ -20,7 +20,7 @@ Bloqueio por digital [26] cobre o app quando ligado
 Pilha simples, sem abas. "Adicionar" e "Editar" são folhas que sobem sobre a compra. Voltar do Android fecha a folha antes de sair da tela.
 
 ## Regras de navegação
-- Ao abrir o app: se há compra aberta no mês atual, vai direto para a mais recente (o voltar leva ao Início).
+- Ao abrir o app: sempre o Início; quem escolhe a compra é a pessoa.
 - **Quantas compras quiser por mês.** O Início mostra o total do mês e a lista de compras dele; "Nova compra" é sempre a ação principal [1].
 - Cada compra se chama "Compra 1", "Compra 2"... no mês; o nome é opcional e pode mudar. O número não é reaproveitado ao excluir **[S]**.
 - Finalizar fica no rodapé da compra; Reabrir, no rodapé da compra fechada; renomear e excluir, no botão "⋯" do cabeçalho [38, 39]. Excluir apaga só aquela compra e pede confirmação.

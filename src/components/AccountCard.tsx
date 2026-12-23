@@ -1,18 +1,13 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { useAuth } from '../services/auth';
 import { Button } from './Button';
+import { SyncLine } from './SyncLine';
 
 export function AccountCard() {
-  const { configured, user, signOut } = useAuth();
-  const [failed, setFailed] = useState(false);
+  const { configured, user } = useAuth();
   const openAccount = () => router.push('/conta');
-  const leave = () => {
-    setFailed(false);
-    signOut().catch(() => setFailed(true));
-  };
 
   if (!configured) {
     return (
@@ -31,15 +26,13 @@ export function AccountCard() {
             <Text className="text-caption text-muted">Conectado como</Text>
             <Text className="text-item font-semibold text-ink">{user.email}</Text>
           </View>
-          <Button label="Sair da conta" variant="ghost" onPress={leave} />
-          {failed && <Text className="text-caption text-missing">Não consegui sair. Tente de novo.</Text>}
-          <Text className="text-caption text-muted">Ao sair, as compras continuam neste aparelho.</Text>
+          <SyncLine />
+          <Button label="Gerenciar conta" icon="user" variant="ghost" onPress={openAccount} />
         </>
       ) : (
         <>
           <Text className="text-body text-ink">Você está sem conta. O app funciona normalmente.</Text>
-          <Button label="Entrar" onPress={openAccount} />
-          <Button label="Criar conta" variant="ghost" onPress={openAccount} />
+          <Button label="Entrar ou criar conta" onPress={openAccount} />
         </>
       )}
     </View>

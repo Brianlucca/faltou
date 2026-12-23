@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { removeItem, restoreItem, updateItem } from '../domain/data';
+import { updateItem } from '../domain/data';
 import { totalCents } from '../domain/money';
 import type { Label } from '../domain/parseLabel';
 import type { Data, Item, ItemDraft, Purchase } from '../domain/types';
@@ -64,18 +64,14 @@ export function MonthSheets({ data, purchase, state, onChange, actions }: Props)
     };
     const remove = async () => {
       const index = items.findIndex((current) => current.id === item.id);
-      try {
-        await update((current) => removeItem(current, id, item.id));
-      } catch {
-        return setFailed(true);
-      }
-      actions.show(`${item.name} excluído`, () => update((current) => restoreItem(current, id, item, index)));
+      if (!(await actions.remove(item, index))) return setFailed(true);
       close();
     };
     return (
       <ItemSheet
         mode="edit"
         title="Editar item"
+        purchaseId={id}
         note={failed ? 'Não consegui excluir. Tente de novo.' : undefined}
         data={data}
         total={totalCents(items)}
@@ -96,6 +92,7 @@ export function MonthSheets({ data, purchase, state, onChange, actions }: Props)
       <LabelSheet
         key={state.photo}
         data={data}
+        purchaseId={id}
         label={state.label}
         photo={state.photo}
         total={totalCents(items)}
@@ -119,6 +116,7 @@ export function MonthSheets({ data, purchase, state, onChange, actions }: Props)
     <ItemSheet
       key={code ?? 'typed'}
       mode="add"
+      purchaseId={id}
       keepOpen={!scanned}
       title={scanned ? 'Falta o preço' : undefined}
       note={scanned ? (name ? 'Código lido. Confira o nome:' : 'Código novo. Diga o nome uma vez.') : undefined}

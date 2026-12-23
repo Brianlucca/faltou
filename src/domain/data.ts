@@ -1,5 +1,7 @@
-import { isMonthKey } from './month';
-import { UNITS, type Closing, type Data, type Item, type ItemDraft, type MonthKey, type Purchase, type Unit } from './types';
+import { isInteger, isRecord } from './guards';
+import { moveTicks, readList, tickList, untickList } from './list';
+import { isMonthKey, monthKeyOf } from './month';
+import { UNITS, type Amount, type Closing, type Data, type Item, type ItemDraft, type MonthKey, type Purchase, type Unit } from './types';
 
 export function emptyData(): Data {
   return { version: 2, purchases: {} };
@@ -43,21 +45,12 @@ export function isFinished(purchase: Purchase | undefined): boolean {
   return purchase?.finished?.done === true;
 }
 
-/** A compra aberta mais recente do mês. */
 export function openPurchase(data: Data, month: MonthKey): Purchase | undefined {
   return purchasesOf(data, month).filter((purchase) => !isFinished(purchase)).at(-1);
 }
 
 export function emptyPurchase(data: Data, month: MonthKey): Purchase | undefined {
   return purchasesOf(data, month).filter((purchase) => !purchase.items.length && !isFinished(purchase)).at(-1);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isInteger(value: unknown, minimum: number): value is number {
-  return Number.isSafeInteger(value) && (value as number) >= minimum;
 }
 
 export function isItemDraft(value: unknown): value is ItemDraft {
@@ -85,22 +78,30 @@ function isClosing(value: unknown): value is Closing {
   return isRecord(value) && isInteger(value.at, 0) && typeof value.done === 'boolean';
 }
 
+function isAmount(value: unknown): value is Amount {
+  return isRecord(value) && isInteger(value.at, 0) && (value.cents === null || isInteger(value.cents, 0));
+}
+
 type Read<T> = { value: T; lossless: boolean };
 
 function readPurchase(id: string, value: unknown): Read<Purchase | null> {
   if (!isRecord(value) || !isMonthKey(value.month) || !Array.isArray(value.items) || !isInteger(value.number, 1)) {
     return { value: null, lossless: false };
   }
-  const { month, number, name, createdAt, finished } = value;
+  const { month, number, name, createdAt, finished, budget, paid } = value;
   const items = value.items.filter(isItem);
   const purchase: Purchase = { id, month, number, createdAt: isInteger(createdAt, 0) ? createdAt : 0, items };
   if (typeof name === 'string') purchase.name = name;
   if (isClosing(finished)) purchase.finished = { at: finished.at, done: finished.done };
+  if (isAmount(budget)) purchase.budget = { at: budget.at, cents: budget.cents };
+  if (isAmount(paid)) purchase.paid = { at: paid.at, cents: paid.cents };
   const lossless =
     items.length === value.items.length &&
     isInteger(createdAt, 0) &&
     (name === undefined || typeof name === 'string') &&
-    (finished === undefined || isClosing(finished));
+    (finished === undefined || isClosing(finished)) &&
+    (budget === undefined || isAmount(budget)) &&
+    (paid === undefined || isAmount(paid));
   return { value: purchase, lossless };
 }
 
@@ -119,7 +120,9 @@ function readExtras(value: Record<string, unknown>, data: Data): boolean {
   if (lastNumber.value) data.lastNumber = lastNumber.value;
   const { removed } = value;
   if (isStringList(removed)) data.removed = removed;
-  return dismissed.lossless && lastNumber.lossless && (removed === undefined || isStringList(removed));
+  const list = readList(value.list);
+  if (value.list !== undefined) data.list = list.list;
+  return dismissed.lossless && lastNumber.lossless && list.lossless && (removed === undefined || isStringList(removed));
 }
 
 function firstDay(month: MonthKey): number {
@@ -127,7 +130,6 @@ function firstDay(month: MonthKey): number {
   return new Date(year, number - 1, 1, 12).getTime();
 }
 
-/** Formato antigo, um registro por mês: vira a "Compra 1", com o mês como id (igual em todo aparelho). */
 function legacyPurchase(month: MonthKey, items: Item[], finished?: Closing): Purchase {
   const createdAt = items.length ? Math.min(...items.map((item) => item.createdAt)) : firstDay(month);
   return { id: month, month, number: 1, createdAt, items, ...(finished && { finished }) };
@@ -192,17 +194,10 @@ function withRemoved(data: Data, ids: string[]): Data {
   return { ...data, removed: [...new Set([...(data.removed ?? []), ...ids])] };
 }
 
-function withoutRemoved(data: Data, ids: string[]): Data {
-  if (!data.removed) return data;
-  const restored = new Set(ids);
-  return { ...data, removed: data.removed.filter((id) => !restored.has(id)) };
-}
-
 function withDismissed(data: Data, month: MonthKey, keys: string[]): Data {
   return { ...data, dismissed: { ...data.dismissed, [month]: keys } };
 }
 
-/** O instante sempre avança, para a ação local superar a que ela viu, mesmo com relógio atrasado. */
 export function setFinished(data: Data, id: string, done: boolean, now = Date.now()): Data {
   const purchase = data.purchases[id];
   if (!purchase) return data;
@@ -218,6 +213,22 @@ export function finishPurchase(data: Data, id: string, now?: number): Data {
 
 export function reopenPurchase(data: Data, id: string, now?: number): Data {
   return isFinished(data.purchases[id]) ? setFinished(data, id, false, now) : data;
+}
+
+function setAmount(data: Data, id: string, field: 'budget' | 'paid', cents: number | null, now: number): Data {
+  const purchase = data.purchases[id];
+  if (!purchase || (purchase[field]?.cents ?? null) === cents) return data;
+  if (cents !== null && !isInteger(cents, 0)) throw new Error('Valor inválido');
+  const at = Math.max(now, (purchase[field]?.at ?? -1) + 1);
+  return withPurchase(data, { ...purchase, [field]: { at, cents } });
+}
+
+export function setBudget(data: Data, id: string, cents: number | null, now = Date.now()): Data {
+  return setAmount(data, id, 'budget', cents, now);
+}
+
+export function setPaid(data: Data, id: string, cents: number | null, now = Date.now()): Data {
+  return setAmount(data, id, 'paid', cents, now);
 }
 
 function openOrThrow(data: Data, id: string): Purchase {
@@ -245,23 +256,59 @@ export function removePurchase(data: Data, id: string): Data {
   const ids = [id, ...purchase.items.map((item) => item.id)];
   const next = withRemoved({ ...data, purchases }, ids);
   const emptied = !purchasesOf(next, purchase.month).length;
-  return emptied && data.dismissed?.[purchase.month] ? withDismissed(next, purchase.month, []) : next;
+  const cleared = emptied && data.dismissed?.[purchase.month] ? withDismissed(next, purchase.month, []) : next;
+  return untickList(cleared, purchase.items.map((item) => item.id));
 }
 
-export function addItems(data: Data, id: string, items: Item[]): Data {
+export function addItems(data: Data, id: string, items: Item[], now = Date.now()): Data {
   if (!items.every(isItem)) throw new Error('Item inválido');
   const purchase = openOrThrow(data, id);
-  const next = withoutRemoved(data, items.map((item) => item.id));
-  return withPurchase(next, { ...purchase, items: [...purchase.items, ...items] });
+  const added = withPurchase(data, { ...purchase, items: [...purchase.items, ...items] });
+  return tickCurrentMonth(added, id, items, now);
 }
 
-/** Desfaz a exclusão devolvendo o item à posição em que estava. */
-export function restoreItem(data: Data, id: string, item: Item, index: number): Data {
-  const next = addItems(data, id, [item]);
+function copyOf(item: Item, now: number): Item {
+  return { ...item, id: createId(now) };
+}
+
+export function restoreItem(data: Data, id: string, item: Item, index: number, now = Date.now()): Data {
+  const restored = copyOf(item, now);
+  const next = addItems(data, id, [restored], now);
   const purchase = next.purchases[id]!;
   const items = purchase.items.slice(0, -1);
-  items.splice(index, 0, item);
+  items.splice(index, 0, restored);
   return withPurchase(next, { ...purchase, items });
+}
+
+export function restorePurchase(data: Data, removed: Purchase, now = Date.now()): Data {
+  const purchase = { ...removed, id: createId(now), items: removed.items.map((item) => copyOf(item, now)) };
+  const taken = purchasesOf(data, purchase.month).some((other) => other.number === purchase.number);
+  const next = taken ? addPurchase(data, purchase) : withPurchase(data, purchase);
+  return tickCurrentMonth(next, purchase.id, purchase.items, now);
+}
+
+function swapItems(data: Data, id: string, outIds: string[], incoming: Item[], now: number): Data {
+  if (!incoming.every(isItem)) throw new Error('Item inválido');
+  const purchase = openOrThrow(data, id);
+  const out = new Set(outIds);
+  const items = [...purchase.items.filter((item) => !out.has(item.id)), ...incoming];
+  const next = withPurchase(withRemoved(data, outIds), { ...purchase, items });
+  return moveTicks(next, outIds, incoming, now);
+}
+
+function tickCurrentMonth(data: Data, id: string, items: Item[], now: number): Data {
+  return data.purchases[id]?.month === monthKeyOf(new Date(now)) ? tickList(data, items, now) : data;
+}
+
+export function replaceItems(data: Data, id: string, items: Item[], now = Date.now()): Data {
+  const noted = openOrThrow(data, id).items.map((item) => item.id);
+  return tickCurrentMonth(swapItems(data, id, noted, items, now), id, items, now);
+}
+
+export function undoReplace(data: Data, id: string, noted: Item[], importedIds: string[], now = Date.now()): Data {
+  const restored = noted.map((item) => copyOf(item, now));
+  const swapped = swapItems(data, id, importedIds, restored, now);
+  return tickCurrentMonth(untickList(swapped, importedIds, now), id, restored, now);
 }
 
 export function updateItem(data: Data, id: string, item: Item): Data {
@@ -274,5 +321,6 @@ export function updateItem(data: Data, id: string, item: Item): Data {
 export function removeItem(data: Data, id: string, itemId: string): Data {
   const purchase = openOrThrow(data, id);
   const next = withRemoved(data, [itemId]);
-  return withPurchase(next, { ...purchase, items: purchase.items.filter((item) => item.id !== itemId) });
+  const kept = purchase.items.filter((item) => item.id !== itemId);
+  return untickList(withPurchase(next, { ...purchase, items: kept }), [itemId]);
 }

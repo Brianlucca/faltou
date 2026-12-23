@@ -41,7 +41,7 @@ export function QuantityStepper({ quantityMilli, unit, onChange, onPickUnit }: P
           onBlur={() => setTyped(null)}
           keyboardType="decimal-pad"
           selectTextOnFocus
-          className="min-h-touch flex-1 p-0 pr-1 text-right text-[20px] font-bold tabular-nums text-ink"
+          className="min-h-touch min-w-0 flex-1 p-0 pr-1 text-right text-[20px] font-bold tabular-nums text-ink"
         />
         <View className="flex-1 items-start">
           <Pressable accessibilityRole="button" accessibilityLabel={`Unidade: ${unit}. Trocar`} onPress={onPickUnit} className="min-h-touch flex-row items-center px-1">

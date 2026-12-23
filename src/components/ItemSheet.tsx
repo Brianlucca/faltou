@@ -12,6 +12,7 @@ import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { MoneyField } from './MoneyField';
 import { PriceChoices } from './PriceChoices';
+import { PriceTrend } from './PriceTrend';
 import { QuantityStepper } from './QuantityStepper';
 import { Sheet } from './Sheet';
 import { lastPrice, suggest } from './suggestions';
@@ -26,6 +27,7 @@ type Props = {
   onClose: () => void;
   initial: ItemDraft;
   title?: string;
+  purchaseId?: string;
   note?: string;
   total?: number;
   notice?: UndoNotice | null;
@@ -35,7 +37,6 @@ type Props = {
   top?: ReactNode;
   bottom?: ReactNode;
   choices?: LabelPrice[];
-  /** Item vindo da câmera: sem sugestões, e o teclado só abre se faltou algo. */
   reading?: { focus: boolean };
 };
 
@@ -133,7 +134,7 @@ export function ItemSheet({ mode, data, onSave, onClose, initial, keepOpen, ...p
             accessibilityRole="button"
             accessibilityLabel="Ler etiqueta ou código de barras com a câmera"
             onPress={props.onCamera}
-            className="w-[76px] items-center justify-center gap-0.5 rounded-control border-[1.5px] border-primary">
+            className="min-w-[76px] items-center justify-center gap-0.5 px-2 rounded-control border-[1.5px] border-primary">
             <Icon name="camera" tone="primary" />
             <Text className="text-caption font-bold text-primary">Câmera</Text>
           </Pressable>
@@ -155,6 +156,7 @@ export function ItemSheet({ mode, data, onSave, onClose, initial, keepOpen, ...p
           autoFocus={focus && !!initial.name && !choices}
         />
       </View>
+      <PriceTrend data={data} name={draft.name} unit={draft.unit} unitCents={draft.unitCents} purchaseId={props.purchaseId} />
       {error === 'quantity' && draft.quantityMilli <= 0 && <Text className="text-caption text-missing">Informe a quantidade</Text>}
       {unitsOpen && (
         <View className="flex-row flex-wrap gap-2">

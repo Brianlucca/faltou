@@ -9,7 +9,6 @@ import { firebaseConfig } from './config';
 type Services = {
   auth: Auth;
   db: Firestore;
-  /** `null` sem `EXPO_PUBLIC_FIREBASE_DATABASE_URL`. */
   realtime: Database | null;
 };
 

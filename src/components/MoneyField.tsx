@@ -9,9 +9,10 @@ type Props = {
   onChange: (cents: number | null) => void;
   autoFocus?: boolean;
   className?: string;
+  placeholder?: string;
 };
 
-export function MoneyField({ cents, onChange, ...field }: Props) {
+export function MoneyField({ cents, onChange, placeholder = 'sem preço', ...field }: Props) {
   const change = (text: string) => {
     const digits = text.replace(/\D/g, '').slice(-MAX_DIGITS);
     onChange(/[1-9]/.test(digits) ? Number(digits) : null);
@@ -26,7 +27,7 @@ export function MoneyField({ cents, onChange, ...field }: Props) {
       selection={{ start: value.length, end: value.length }}
       onChangeText={change}
       keyboardType="number-pad"
-      placeholder="sem preço"
+      placeholder={placeholder}
       caretHidden
     />
   );

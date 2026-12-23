@@ -88,7 +88,6 @@ function ReceiptFlow({ data, month, purchase }: { data: Data; month: MonthKey; p
     }
   };
 
-  // Os passos anteriores ficam montados para não recarregar a SEFAZ; a câmera só existe no topo.
   return steps.map((step, index) => {
     const top = index === steps.length - 1;
     if (step.name === 'scan' && !top) return null;

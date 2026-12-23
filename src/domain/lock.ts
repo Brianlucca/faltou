@@ -4,7 +4,6 @@ const EXCUSE_VALID_MS = 5000;
 
 export type Absence = { since: number; excused: boolean };
 
-/** `excusedAt`: quando o próprio app avisou que ia abrir outra tela do aparelho. */
 export function startAbsence(now: number, excusedAt: number | null): Absence {
   return { since: now, excused: excusedAt !== null && now - excusedAt < EXCUSE_VALID_MS };
 }

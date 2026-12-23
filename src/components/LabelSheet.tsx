@@ -14,6 +14,7 @@ type Props = {
   label: Label;
   photo: string;
   total: number;
+  purchaseId: string;
   onSave: (draft: ItemDraft) => Promise<void>;
   onRetake: () => void;
   onClose: () => void;
@@ -25,7 +26,7 @@ function missingPart({ name, prices }: Label): string | null {
   return name ? 'Não li o preço' : 'Não li o nome';
 }
 
-export function LabelSheet({ data, label, photo, total, onSave, onRetake, onClose }: Props) {
+export function LabelSheet({ data, label, photo, total, purchaseId, onSave, onRetake, onClose }: Props) {
   useEffect(() => () => deletePhoto(photo), [photo]);
 
   const missing = missingPart(label);
@@ -41,6 +42,7 @@ export function LabelSheet({ data, label, photo, total, onSave, onRetake, onClos
   return (
     <ItemSheet
       mode="add"
+      purchaseId={purchaseId}
       title={title}
       data={data}
       initial={initial}

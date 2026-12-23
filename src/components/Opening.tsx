@@ -6,7 +6,6 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } fro
 
 const TOTAL_MS = 1150;
 const FADE_MS = 180;
-// Igual ao imageWidth da splash em app.json, para o carrinho não pular na troca.
 const SIZE = 200;
 const LAYER = { position: 'absolute', width: SIZE, height: SIZE } as const;
 
@@ -60,7 +59,6 @@ export function Opening({ onDone }: { onDone: () => void }) {
         onPress={onDone}
         className="flex-1 items-center justify-center bg-brand">
         <View style={{ width: SIZE, height: SIZE }}>
-          {/* Os itens caem atrás do carrinho e somem dentro do cesto. */}
           <Animated.View style={[{ position: 'absolute', left: 74, top: 0 }, firstStyle]}>
             <View className="h-7 w-7 rounded-tag bg-on-brand" />
           </Animated.View>

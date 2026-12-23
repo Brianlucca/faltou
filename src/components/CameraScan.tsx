@@ -64,7 +64,6 @@ export function CameraScan(props: Props) {
       const photo = await camera.current?.takePictureAsync({ quality: 0.8, shutterSound: false });
       if (photo) props.onPhoto?.(photo.uri);
     } catch {
-      // Câmera ainda abrindo: o próximo toque tenta de novo.
     } finally {
       shooting.current = false;
     }

@@ -47,3 +47,6 @@ example
 # private notes
 .claude/
 docs/plano.md
+
+# Certificado público da ICP-Brasil, usado pelo plugin no prebuild
+!certs/icp_brasil_v10.pem

@@ -41,7 +41,6 @@ export async function saveLock(value: boolean): Promise<void> {
   publish(value);
 }
 
-/** Avisa que o app vai abrir ajustes, navegador etc., para não bloquear logo na volta. */
 export function excuseNextLeave(): void {
   excusedAt = Date.now();
 }
@@ -60,7 +59,6 @@ export async function biometricState(): Promise<BiometricState> {
 export async function authenticate(promptMessage: string, allowPassword: boolean): Promise<AuthResult> {
   const level = await LocalAuthentication.getEnrolledLevelAsync();
   if (level === LocalAuthentication.SecurityLevel.NONE) return 'unprotected';
-  // A tela de senha do aparelho tira o app da frente.
   excuseNextLeave();
   const result = await LocalAuthentication.authenticateAsync({
     promptMessage,
