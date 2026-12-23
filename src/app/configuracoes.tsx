@@ -6,21 +6,30 @@ import { AccountCard } from '../components/AccountCard';
 import { BiometricSetting } from '../components/BiometricSetting';
 import { Header } from '../components/Header';
 import { Screen } from '../components/Screen';
+import { ThemeSetting } from '../components/ThemeSetting';
+import { UpdateNotice } from '../components/UpdateNotice';
 
 export default function Settings() {
   return (
     <Screen header={<Header title="Configurações" onBack={() => router.back()} />}>
       <ScrollView contentContainerClassName="gap-2 px-4 pb-4">
-        <Text accessibilityRole="header" className="text-body font-bold text-muted">
-          Conta
-        </Text>
+        <UpdateNotice className="mb-2" />
+        <Section title="Aparência" />
+        <ThemeSetting />
+        <Section title="Conta" />
         <AccountCard />
-        <Text accessibilityRole="header" className="mt-4 text-body font-bold text-muted">
-          Segurança
-        </Text>
+        <Section title="Segurança" />
         <BiometricSetting />
         <Text className="mt-6 text-center text-caption text-muted">Faltou · versão {Constants.expoConfig?.version}</Text>
       </ScrollView>
     </Screen>
+  );
+}
+
+function Section({ title }: { title: string }) {
+  return (
+    <Text accessibilityRole="header" className="mt-3 text-body font-bold text-muted">
+      {title}
+    </Text>
   );
 }
