@@ -1,7 +1,7 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { addItems, addPurchase, createItem, createPurchase, emptyPurchase, isFinished, openPurchase, purchaseName, purchasesOf, reopenPurchase } from '../../domain/data';
+import { addItems, addPurchase, createItem, createPurchase, emptyPurchase, isFinished, openPurchase, purchaseName, purchasesOf, reopenPurchase, replaceItems, undoReplace } from '../../domain/data';
 import { formatCents, lineCents, totalCents } from '../../domain/money';
 import { monthKeyOf, monthName, previousMonth } from '../../domain/month';
 import type { Receipt } from '../../domain/parseReceipt';
@@ -12,10 +12,12 @@ import { Button } from '../Button';
 import { Chip } from '../Chip';
 import { monthTitle, plural } from '../format';
 import { Header } from '../Header';
+import { showHomeUndo } from '../homeUndo';
 import { Icon } from '../Icon';
 import { ItemSheet } from '../ItemSheet';
 import { Screen } from '../Screen';
 import { toDraft } from '../useItemDraft';
+import { ReplaceDialog } from './ReplaceDialog';
 import { ReviewRow, type Row } from './ReviewRow';
 
 /** `purchaseId: null` = criar uma compra nova no mês. */
@@ -52,6 +54,7 @@ export function ReviewStep({ data, receipt, month, purchaseId, draft: { rows, mo
   const { update } = useData();
   const [editing, setEditing] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
+  const [asking, setAsking] = useState(false);
   const saving = useRef(false);
   const checked = rows.filter((row) => row.checked);
   const selected = chosen === null ? undefined : data.purchases[chosen];
@@ -69,7 +72,8 @@ export function ReviewStep({ data, receipt, month, purchaseId, draft: { rows, mo
   };
   const choose = (id: string | null) => onDraft((current) => ({ ...current, purchaseId: id }));
 
-  const save = async () => {
+  const save = async (replace = false) => {
+    setAsking(false);
     if (saving.current) return;
     saving.current = true;
     const items = checked.map((row) => createItem(toDraft(row)));
@@ -77,13 +81,21 @@ export function ReviewStep({ data, receipt, month, purchaseId, draft: { rows, mo
     const created = reused ? null : createPurchase(target);
     const id = reused?.id ?? created!.id;
     try {
-      await update((current) => addItems(created ? addPurchase(current, created) : current, id, items));
+      await update((current) => {
+        const next = created ? addPurchase(current, created) : current;
+        return replace ? replaceItems(next, id, items) : addItems(next, id, items);
+      });
+      if (replace) offerUndo(id, reused!, items.map((item) => item.id));
       onSaved(id);
     } catch {
       saving.current = false;
       setFailed(true);
     }
   };
+
+  const offerUndo = (id: string, before: Purchase, imported: string[]) =>
+    showHomeUndo('Itens trocados pelos do cupom', () => update((current) => undoReplace(current, id, before.items, imported)));
+  const confirm = () => (selected?.items.length ? setAsking(true) : save());
 
   const correct = async (draft: ItemDraft) => {
     change(editing!, { ...draft, doubtful: false, printedCents: null });
@@ -109,7 +121,7 @@ export function ReviewStep({ data, receipt, month, purchaseId, draft: { rows, mo
             <Button
               label={`Adicionar ${plural(checked.length, 'item', 'itens')} · ${formatCents(totalCents(checked))}`}
               disabled={!checked.length}
-              onPress={save}
+              onPress={confirm}
             />
           )}
         </>
@@ -136,6 +148,15 @@ export function ReviewStep({ data, receipt, month, purchaseId, draft: { rows, mo
           />
         ))}
       </ScrollView>
+      {asking && selected && (
+        <ReplaceDialog
+          purchase={selected}
+          incoming={checked}
+          onReplace={() => save(true)}
+          onAdd={() => save()}
+          onClose={() => setAsking(false)}
+        />
+      )}
       {editing !== null && (
         <ItemSheet
           mode="edit"
