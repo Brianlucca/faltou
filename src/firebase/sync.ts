@@ -34,7 +34,6 @@ function push(db: Firestore, uid: string, data: Data, remote: Remote): Promise<v
   return withTimeout(batch.commit());
 }
 
-/** Devolve `true` quando a nuvem trouxe algo novo para o aparelho. */
 export async function syncData(db: Firestore, uid: string): Promise<boolean> {
   const remote = await pull(db, uid);
   let changed = false;
