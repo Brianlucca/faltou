@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { ScrollView, Text, TextInput, View, type TextInputInstance } from 'react-native';
 
 import { LayoutAnimationConfig } from 'react-native-reanimated';
 
@@ -14,7 +14,6 @@ import { Button } from './Button';
 import { EmptyState } from './EmptyState';
 import { plural } from './format';
 import { HomeHeader, type HomeTab } from './HomeHeader';
-import { Icon } from './Icon';
 import { ListRow } from './ListRow';
 import { Screen } from './Screen';
 import { SwipeRow } from './SwipeRow';
@@ -87,7 +86,7 @@ export function ListTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => 
         <>
           <Toast notice={notice} />
           {error && <Text className="text-caption text-missing">{error}</Text>}
-          <View className="flex-row gap-2.5">
+          <View className="gap-2.5">
             <TextInput
               ref={input}
               accessibilityLabel="Anotar na lista"
@@ -100,15 +99,9 @@ export function ListTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => 
               returnKeyType="done"
               submitBehavior="submit"
               maxLength={60}
-              className="min-h-action min-w-0 flex-1 rounded-control border-[1.5px] border-field bg-surface px-3.5 text-[18px] text-ink"
+              className="min-h-action rounded-control border-[1.5px] border-field bg-surface px-3.5 text-[18px] text-ink"
             />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Adicionar à lista"
-              onPress={add}
-              className="min-h-action w-action items-center justify-center rounded-control bg-primary active:opacity-70">
-              <Icon name="plus" tone="onPrimary" />
-            </Pressable>
+            <Button label="Adicionar à lista" icon="plus" onPress={add} />
           </View>
         </>
       }>
