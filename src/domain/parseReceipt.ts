@@ -24,18 +24,18 @@ const LABELLED_MONEY = String.raw`(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,4})?`;
 const TABLE_UNITS = 'UNID|UND|UN|KG|GR|G|ML|LT|L|PCT|PC|CX|DZ';
 
 const LABELLED = new RegExp(
-  String.raw`(?<name>[^\n]+?)\s*\(\s*C[óo]d(?:igo|\.)?\s*:?\s*[\w.-]*\s*\)\s*` +
-    String.raw`Qtd[e]?\.?\s*:?\s*(?<quantity>${NUMBER})\s*` +
-    String.raw`UN\s*:\s*(?<unit>[A-Za-z]*)\.?\d*\s*` +
-    String.raw`Vl\.?\s*Unit\.?\s*:?\s*(?:R\$\s*)?(?<price>${LABELLED_MONEY})\s*` +
-    String.raw`Vl\.?\s*Total\s*:?\s*(?:R\$\s*)?(?<total>${LABELLED_MONEY})`,
+  String.raw`([^\n]+?)\s*\(\s*C[óo]d(?:igo|\.)?\s*:?\s*[\w.-]*\s*\)\s*` +
+    String.raw`Qtd[e]?\.?\s*:?\s*(${NUMBER})\s*` +
+    String.raw`UN\s*:\s*([A-Za-z]*)\.?\d*\s*` +
+    String.raw`Vl\.?\s*Unit\.?\s*:?\s*(?:R\$\s*)?(${LABELLED_MONEY})\s*` +
+    String.raw`Vl\.?\s*Total\s*:?\s*(?:R\$\s*)?(${LABELLED_MONEY})`,
   'gi',
 );
 
 const TABLE_ROW = new RegExp(
-  String.raw`^\s*(?:(?:\d{1,3}\s+)?\d{4,14}\s+|0\d{2}\s+)?(?<name>.*?[A-Za-zÀ-ú].*?)\s+` +
-    String.raw`(?<quantity>${NUMBER})\s*(?<unit>${TABLE_UNITS})\s+(?:[xX]\s*)?` +
-    String.raw`(?:R\$\s*)?(?<price>${MONEY})\s+(?:R\$\s*)?(?<total>${MONEY})\s*$`,
+  String.raw`^\s*(?:(?:\d{1,3}\s+)?\d{4,14}\s+|0\d{2}\s+)?(.*?[A-Za-zÀ-ú].*?)\s+` +
+    String.raw`(${NUMBER})\s*(${TABLE_UNITS})\s+(?:[xX]\s*)?` +
+    String.raw`(?:R\$\s*)?(${MONEY})\s+(?:R\$\s*)?(${MONEY})\s*$`,
   'gim',
 );
 
@@ -79,8 +79,9 @@ function toItem(fields: Fields): ReceiptItem | null {
 }
 
 function matchItems(text: string, pattern: RegExp): ReceiptItem[] {
+  // Grupos numerados de propósito: no Hermes, grupos nomeados chegam sem `groups` e o app fecha.
   return [...text.matchAll(pattern)]
-    .map((match) => toItem(match.groups as Fields))
+    .map(([, name, quantity, unit, price, total]) => toItem({ name, quantity, unit, price, total }))
     .filter((item): item is ReceiptItem => item !== null);
 }
 
