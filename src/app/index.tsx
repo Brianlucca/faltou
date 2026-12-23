@@ -128,7 +128,10 @@ function CurrentCard({ data, month, children }: { data: Data; month: MonthKey; c
   return (
     <View className="gap-1.5 rounded-card bg-surface p-4">
       <Text className="text-caption text-muted">
-        {monthTitle(month)} {month.slice(0, 4)} · total do mês
+        <Text className="text-item font-extrabold text-ink">
+          {monthTitle(month)} {month.slice(0, 4)}
+        </Text>{' '}
+        · total do mês
       </Text>
       <Text
         numberOfLines={1}
