@@ -29,7 +29,6 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <DataProvider>
-        {/* Só depois da abertura, que usa ícones claros: ao montar, reaplica a cor certa para o tema. */}
         {!opening && <StatusBar style={dark ? 'light' : 'dark'} />}
         <LockGate hold={opening}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
