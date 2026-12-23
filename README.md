@@ -6,8 +6,6 @@
 
 No mercado é fácil perder a conta do total e, já em casa, descobrir que o café não veio. No Faltou você anota o que põe no carrinho, vê o total crescer e compara com o que costuma comprar nos meses anteriores.
 
-> "Faltou" é um nome provisório.
-
 ## Telas
 
 <table>
@@ -47,98 +45,12 @@ Segue o tema do aparelho.
 - Leitura de código de barras para preencher o nome do produto (o preço você digita).
 - Funciona sem internet e sem conta: os dados ficam no aparelho.
 - Sincronização opcional entre aparelhos, com conta de e-mail e senha no seu próprio projeto Firebase.
-- Bloqueio por digital.
+- Leitura da etiqueta da prateleira pela câmera, para preencher nome e preço.
+- Cupom fiscal: abre a página da SEFAZ pelo QR Code e traz os itens, que você revisa antes de somar.
+- Bloqueio por digital ou pela senha do aparelho.
 
-## O que só funciona no app instalado
+<sub>A leitura de etiqueta e de cupom pode errar: confira os valores antes de confirmar.</sub>
 
-| Recurso | Expo Go | App instalado (APK) |
-| --- | --- | --- |
-| Código de barras | Sim | Sim |
-| Ler a etiqueta da prateleira (nome e preço, pela câmera) | Não | Sim |
-| Cupom fiscal: abrir a página da SEFAZ pelo QR Code | Não garantido | Sim |
+## Feito com
 
-O portal da SEFAZ usa certificado ICP-Brasil, que o Android não aceita por padrão. O app instalado inclui essa raiz, válida apenas para domínios `gov.br` (veja [`plugins/withIcpBrasil.js`](plugins/withIcpBrasil.js)).
-
-No cupom, se o portal pedir uma verificação, é você quem resolve: nada é contornado. Os itens lidos passam por uma revisão antes de entrar na compra, e existe a opção de colar o texto do cupom. Detalhes em [`docs/qr-nfce.md`](docs/qr-nfce.md).
-
-## Como rodar no Expo Go
-
-Requisitos: Node.js e o app Expo Go compatível com o SDK 58.
-
-```bash
-npm install
-npm start
-```
-
-Abra o projeto pelo QR Code que aparece no terminal, com o celular na mesma rede.
-
-Outros comandos:
-
-```bash
-npm run lint
-npm run typecheck
-npm test
-```
-
-## Variáveis de ambiente
-
-São opcionais: sem elas o app funciona só no aparelho. Para usar conta e sincronização, crie um arquivo `.env` na raiz (ele não vai para o git) com:
-
-```
-EXPO_PUBLIC_FIREBASE_API_KEY=
-EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=
-EXPO_PUBLIC_FIREBASE_PROJECT_ID=
-EXPO_PUBLIC_FIREBASE_APP_ID=
-EXPO_PUBLIC_FIREBASE_DATABASE_URL=
-EXPO_PUBLIC_API_URL=
-```
-
-`DATABASE_URL` e `API_URL` podem ficar vazias. Sem a API própria, o nome do produto lido pelo código de barras é consultado direto no Open Food Facts.
-
-Tudo que começa com `EXPO_PUBLIC_` é embutido no app: não coloque segredos aí.
-
-## Gerar o APK
-
-```bash
-npx expo run:android --variant release --device
-```
-
-É preciso ter o JDK 17, o Android SDK e a depuração USB ligada no celular. O passo a passo está em [`docs/instalar-android.md`](docs/instalar-android.md). Se for usar o Firebase, crie o `.env` antes de compilar.
-
-A assinatura gerada é a de depuração: serve para uso próprio, não para publicar em loja.
-
-## Tecnologias
-
-- React Native e Expo (SDK 58), com Expo Router
-- TypeScript
-- NativeWind (Tailwind CSS)
-- AsyncStorage para os dados no aparelho
-- Firebase (Authentication e Firestore), opcional
-- Jest
-
-## Estrutura
-
-```
-src/
-  app/          telas (Expo Router)
-  components/   componentes de interface
-  domain/       regras puras e testes (dinheiro, meses, faltou, comparação, leitura)
-  storage/      dados no aparelho
-  services/     conta, sincronização, código de barras, bloqueio
-  firebase/     integração com o Firebase
-plugins/        ajuste do Android para o certificado ICP-Brasil
-docs/           design, leitura de cupom, instalação e capturas
-```
-
-O design (persona, fluxo e protótipo das telas) está em [`docs/design`](docs/design).
-
-## Back-end
-
-A API é um repositório à parte (`faltou-backend`). O app não depende dela para funcionar.
-
-## Limites atuais
-
-- Ainda não foi testado em um aparelho real.
-- A leitura de cupom nunca foi testada com uma nota real; o leitor de itens pode precisar de ajustes.
-- A leitura de etiqueta ainda não foi testada com etiquetas reais.
-- O passo a passo de geração do APK ainda não foi verificado.
+React Native, Expo, TypeScript, NativeWind e Firebase (opcional).
