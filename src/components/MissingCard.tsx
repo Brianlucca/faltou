@@ -9,7 +9,6 @@ import { Icon } from './Icon';
 type Props = {
   item: MissingItem;
   months: number;
-  /** Já está na lista, esperando para ser comprado. */
   listed: boolean;
   onList: () => void;
   onSkip?: () => void;
