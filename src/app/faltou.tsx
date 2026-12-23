@@ -16,9 +16,11 @@ import { Toast } from '../components/Toast';
 import { useItemActions } from '../components/useItemActions';
 import { useMonthParam } from '../components/useMonthParam';
 import { addPurchase, createPurchase, isFinished, monthItems, openPurchase, purchaseName } from '../domain/data';
+import { addEntry, listEntries, removeEntry, setEntryDone } from '../domain/list';
 import { findMissing, type MissingItem } from '../domain/missing';
 import { formatCents, lineCents, totalCents } from '../domain/money';
 import { monthName, previousMonth } from '../domain/month';
+import { itemKey } from '../domain/normalize';
 import type { Data, MonthKey } from '../domain/types';
 import { useData } from '../storage/useData';
 
@@ -39,7 +41,7 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
   const [target, setTarget] = useState<MonthKey>(ver === previous ? previous : month);
   const [taking, setTaking] = useState<MissingItem | null>(null);
   const [failed, setFailed] = useState(false);
-  const { dismissMissing, restoreMissing } = useData();
+  const { dismissMissing, restoreMissing, update } = useData();
   const asked = data.purchases[compra ?? ''];
   const receiver = asked?.month === month && !isFinished(asked) ? asked : openPurchase(data, month);
   const [first] = useState(() => createPurchase(month));
@@ -58,6 +60,23 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
       await dismissMissing(month, item.key);
       setFailed(false);
       actions.show(`${item.name}: fora deste mês`, () => restoreMissing(month, item.key));
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  const entries = listEntries(data);
+  const listed = new Set(entries.filter((entry) => !entry.done).map((entry) => entry.id));
+
+  const putOnList = async (item: MissingItem) => {
+    const id = itemKey(item.name);
+    const wasDone = entries.some((entry) => entry.id === id);
+    try {
+      await update((current) => addEntry(current, item.name));
+      setFailed(false);
+      actions.show(`${item.name} na lista`, () =>
+        update((current) => (wasDone ? setEntryDone(current, id, true) : removeEntry(current, id))),
+      );
     } catch {
       setFailed(true);
     }
@@ -122,6 +141,8 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
               key={item.key}
               item={item}
               months={monthsUsed.length}
+              listed={listed.has(itemKey(item.name))}
+              onList={() => putOnList(item)}
               onSkip={isCurrent ? () => skip(item) : undefined}
               onTake={isCurrent ? () => setTaking(item) : undefined}
             />
@@ -131,6 +152,7 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
       {taking && (
         <ItemSheet
           mode="add"
+          purchaseId={receiverId}
           title={`Adicionar em ${receiverName}`}
           data={data}
           initial={taking}
