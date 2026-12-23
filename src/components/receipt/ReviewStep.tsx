@@ -20,7 +20,6 @@ import { toDraft } from '../useItemDraft';
 import { ReplaceDialog } from './ReplaceDialog';
 import { ReviewRow, type Row } from './ReviewRow';
 
-/** `purchaseId: null` = criar uma compra nova no mês. */
 export type ReviewDraft = { rows: Row[]; month: MonthKey; purchaseId: string | null };
 
 function defaultTarget(data: Data, month: MonthKey): string | null {
