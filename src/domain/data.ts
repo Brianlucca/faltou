@@ -1,5 +1,5 @@
 import { isInteger, isRecord } from './guards';
-import { readList, tickList, untickList } from './list';
+import { moveTicks, readList, tickList, untickList } from './list';
 import { isMonthKey, monthKeyOf } from './month';
 import { UNITS, type Amount, type Closing, type Data, type Item, type ItemDraft, type MonthKey, type Purchase, type Unit } from './types';
 
@@ -269,7 +269,7 @@ export function addItems(data: Data, id: string, items: Item[], now = Date.now()
   if (!items.every(isItem)) throw new Error('Item inválido');
   const purchase = openOrThrow(data, id);
   const added = withPurchase(data, { ...purchase, items: [...purchase.items, ...items] });
-  return purchase.month === monthKeyOf(new Date(now)) ? tickList(added, items, now) : added;
+  return tickCurrentMonth(added, id, items, now);
 }
 
 // A exclusão já pode ter subido para a nuvem: o que volta ganha id novo.
@@ -292,7 +292,33 @@ export function restorePurchase(data: Data, removed: Purchase, now = Date.now())
   const purchase = { ...removed, id: createId(now), items: removed.items.map((item) => copyOf(item, now)) };
   const taken = purchasesOf(data, purchase.month).some((other) => other.number === purchase.number);
   const next = taken ? addPurchase(data, purchase) : withPurchase(data, purchase);
-  return purchase.month === monthKeyOf(new Date(now)) ? tickList(next, purchase.items, now) : next;
+  return tickCurrentMonth(next, purchase.id, purchase.items, now);
+}
+
+function swapItems(data: Data, id: string, outIds: string[], incoming: Item[], now: number): Data {
+  if (!incoming.every(isItem)) throw new Error('Item inválido');
+  const purchase = openOrThrow(data, id);
+  const out = new Set(outIds);
+  const items = [...purchase.items.filter((item) => !out.has(item.id)), ...incoming];
+  const next = withPurchase(withRemoved(data, outIds), { ...purchase, items });
+  return moveTicks(next, outIds, incoming, now);
+}
+
+function tickCurrentMonth(data: Data, id: string, items: Item[], now: number): Data {
+  return data.purchases[id]?.month === monthKeyOf(new Date(now)) ? tickList(data, items, now) : data;
+}
+
+/** Os itens do cupom entram no lugar de tudo que estava anotado; a lista de compras continua marcada. */
+export function replaceItems(data: Data, id: string, items: Item[], now = Date.now()): Data {
+  const noted = openOrThrow(data, id).items.map((item) => item.id);
+  return tickCurrentMonth(swapItems(data, id, noted, items, now), id, items, now);
+}
+
+/** Volta os anotados e tira os importados; o que entrou depois da troca fica. */
+export function undoReplace(data: Data, id: string, noted: Item[], importedIds: string[], now = Date.now()): Data {
+  const restored = noted.map((item) => copyOf(item, now));
+  const swapped = swapItems(data, id, importedIds, restored, now);
+  return tickCurrentMonth(untickList(swapped, importedIds, now), id, restored, now);
 }
 
 export function updateItem(data: Data, id: string, item: Item): Data {
