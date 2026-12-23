@@ -31,6 +31,7 @@ export function ReviewRow({ row, onToggle, onEdit }: Props) {
           {row.doubtful && <Text className="text-caption text-missing">Confira esta linha</Text>}
         </View>
         <Text className="text-body font-bold tabular-nums text-ink">{formatCents(lineCents(row))}</Text>
+        <Icon name="edit-2" tone="primary" size={18} />
       </Pressable>
     </View>
   );
