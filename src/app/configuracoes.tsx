@@ -12,7 +12,7 @@ import { ThemeSetting } from '../components/ThemeSetting';
 import { showTutorial } from '../components/tutorialState';
 import { UpdateNotice } from '../components/UpdateNotice';
 
-const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL;
+const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL || 'https://faltou-site.vercel.app/';
 
 export default function Settings() {
   return (
@@ -27,12 +27,8 @@ export default function Settings() {
         <BiometricSetting />
         <Section title="Ajuda" />
         <Button label="Ver o tutorial" icon="help-circle" variant="ghost" onPress={showTutorial} />
-        {SITE_URL?.startsWith('https://') && (
-          <>
-            <Section title="Sobre" />
-            <Button label="Abrir o site do Faltou" icon="external-link" variant="ghost" onPress={() => openOutside(SITE_URL)} />
-          </>
-        )}
+        <Section title="Sobre" />
+        <Button label="Abrir o site do Faltou" icon="external-link" variant="ghost" onPress={() => openOutside(SITE_URL)} />
         <Text className="mt-6 text-center text-caption text-muted">Faltou · versão {Constants.expoConfig?.version}</Text>
       </ScrollView>
     </Screen>

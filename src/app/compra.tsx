@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { LayoutAnimationConfig } from 'react-native-reanimated';
@@ -7,9 +7,10 @@ import { AmountSheet } from '../components/AmountSheet';
 import { budgetText } from '../components/amountText';
 import { Button } from '../components/Button';
 import { DataGate } from '../components/DataGate';
+import { Dialog } from '../components/Dialog';
 import { EmptyState } from '../components/EmptyState';
 import { FinishedFooter } from '../components/FinishedFooter';
-import { monthTitle, plural, shortDate } from '../components/format';
+import { listNames, monthTitle, plural, shortDate } from '../components/format';
 import { Header } from '../components/Header';
 import { useHomeUndo } from '../components/homeUndo';
 import { Icon } from '../components/Icon';
@@ -23,13 +24,17 @@ import { SwipeRow } from '../components/SwipeRow';
 import { Toast } from '../components/Toast';
 import { useItemActions } from '../components/useItemActions';
 import { usePurchaseParam } from '../components/usePurchaseParam';
+import { useRefresh } from '../components/useRefresh';
 import { isFinished, purchaseName, setBudget } from '../domain/data';
 import { findMissing } from '../domain/missing';
 import { totalCents, unpricedCount } from '../domain/money';
 import { monthKeyOf } from '../domain/month';
 import type { Data, MonthKey, Purchase } from '../domain/types';
+import { nudgeAt } from '../domain/usual';
 import { useKeepAwakeWhile } from '../services/keepAwake';
 import { useData } from '../storage/useData';
+
+const warned = new Set<string>();
 
 export default function PurchaseRoute() {
   return <DataGate>{(data) => <PurchaseGate data={data} />}</DataGate>;
@@ -59,6 +64,16 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
   const { id, month, items } = purchase;
   const finished = isFinished(purchase);
   const sheet: SheetState = finished ? null : (chosen ?? (adicionar ? { kind: 'add' } : null));
+  const refresh = useRefresh();
+  const [, setDismissed] = useState(false);
+  const focused = useIsFocused();
+  const missing = finished || month !== monthKeyOf(new Date()) ? [] : findMissing(data, month).items;
+  const due = missing.length > 0 && items.length >= nudgeAt(data, month);
+  const warning = focused && due && !sheet && !options && !budgeting && !warned.has(id);
+  const dismissWarning = () => {
+    warned.add(id);
+    setDismissed((previous) => !previous);
+  };
   useKeepAwakeWhile(!finished);
 
   const changeSheet = (next: SheetState) => {
@@ -118,14 +133,23 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
           </>
         )
       }>
+      {due && (
+        <View className="px-4">
+          <MissingBanner data={data} month={month} id={id} finished={false} />
+        </View>
+      )}
       {items.length === 0 ? (
-        <EmptyState icon="shopping-cart" title="Carrinho vazio" message="Adicione item por item, ou leia o QR do cupom depois de pagar.">
+        <EmptyState
+          icon="shopping-cart"
+          title="Carrinho vazio"
+          message="Adicione item por item, ou leia o QR do cupom depois de pagar."
+          refreshControl={refresh}>
           {!finished && <Button label="Ler QR do cupom" icon="maximize" variant="ghost" className="self-stretch" onPress={openReceipt} />}
         </EmptyState>
       ) : (
-        <ScrollView contentContainerClassName="px-4 pb-2">
+        <ScrollView refreshControl={refresh} contentContainerClassName="px-4 pb-2">
           {finished && <FinishedNotice />}
-          {(finished || month === monthKeyOf(new Date())) && <MissingBanner data={data} month={month} id={id} finished={finished} />}
+          {finished && <MissingBanner data={data} month={month} id={id} finished />}
           <LayoutAnimationConfig skipEntering>
             {items.map((item) => (
               <SwipeRow key={item.id} onDelete={finished ? undefined : () => actions.remove(item, items.indexOf(item))}>
@@ -135,7 +159,29 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
           </LayoutAnimationConfig>
         </ScrollView>
       )}
-      <MonthSheets data={data} purchase={purchase} state={sheet} onChange={changeSheet} actions={actions} />
+      <MonthSheets
+        data={data}
+        purchase={purchase}
+        state={sheet}
+        onChange={changeSheet}
+        actions={actions}
+        reminder={due ? `Ainda falta do costume: ${listNames(missing.map((item) => item.name), 2)}` : undefined}
+      />
+      {warning && (
+        <Dialog
+          title="Não esqueceu nada?"
+          message={`${plural(missing.length, 'coisa do costume ainda não entrou', 'coisas do costume ainda não entraram')}: ${listNames(missing.map((item) => item.name))}.`}
+          onClose={dismissWarning}>
+          <Button
+            label="Ver o que falta"
+            onPress={() => {
+              dismissWarning();
+              router.push(`/faltou?mes=${month}&ver=${month}&compra=${id}`);
+            }}
+          />
+          <Button label="Continuar comprando" variant="ghost" onPress={dismissWarning} />
+        </Dialog>
+      )}
       {budgeting && (
         <AmountSheet
           title="Orçamento"
@@ -171,7 +217,7 @@ function MissingBanner({ data, month, id, finished }: { data: Data; month: Month
       accessibilityRole="button"
       onPress={() => router.push(`/faltou?mes=${month}&ver=${month}&compra=${id}`)}
       className="mb-2 min-h-[52px] flex-row items-center justify-between gap-2 rounded-control border-2 border-dashed border-missing bg-missing-soft px-3.5 py-2">
-      <Text className="flex-1 text-body text-ink">
+      <Text maxFontSizeMultiplier={1.4} className="flex-1 text-body text-ink">
         <Text className="font-bold text-missing">{plural(count, 'coisa do costume', 'coisas do costume')}</Text>
         {finished
           ? count === 1 ? ' ficou de fora' : ' ficaram de fora'

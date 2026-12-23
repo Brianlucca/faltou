@@ -28,9 +28,10 @@ type Props = {
   state: SheetState;
   onChange: (state: SheetState) => void;
   actions: ReturnType<typeof useItemActions>;
+  reminder?: string;
 };
 
-export function MonthSheets({ data, purchase, state, onChange, actions }: Props) {
+export function MonthSheets({ data, purchase, state, onChange, actions, reminder }: Props) {
   const { update } = useData();
   const [failed, setFailed] = useState(false);
   const { id, items } = purchase;
@@ -119,7 +120,7 @@ export function MonthSheets({ data, purchase, state, onChange, actions }: Props)
       purchaseId={id}
       keepOpen={!scanned}
       title={scanned ? 'Falta o preço' : undefined}
-      note={scanned ? (name ? 'Código lido. Confira o nome:' : 'Código novo. Diga o nome uma vez.') : undefined}
+      note={scanned ? (name ? 'Código lido. Confira o nome:' : 'Código novo. Diga o nome uma vez.') : reminder}
       data={data}
       initial={{ ...EMPTY_DRAFT, name: name ?? '' }}
       total={totalCents(items)}

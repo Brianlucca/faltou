@@ -6,7 +6,7 @@ import { useAuth } from './auth';
 import { getCloud, type Cloud } from './cloud';
 import { resetSyncStatus, setSyncStatus } from './syncStatus';
 
-const DELAY_MS = 2000;
+const DELAY_MS = 800;
 const FAILED = 'Não consegui sincronizar. Tento de novo depois.';
 
 function useResume(): number {
@@ -20,7 +20,7 @@ function useResume(): number {
   return count;
 }
 
-async function run(cloud: Cloud, uid: string, reload: () => Promise<void>): Promise<void> {
+export async function runSync(cloud: Cloud, uid: string, reload: () => Promise<void>): Promise<void> {
   setSyncStatus({ syncing: true });
   try {
     const { changed, failed, skipped } = await cloud.sync(uid);
@@ -42,15 +42,21 @@ export function CloudSync() {
   const { data, reload } = useData();
   const resumed = useResume();
   const uid = user?.uid;
+  const [remote, setRemote] = useState(0);
 
   useEffect(() => resetSyncStatus, [uid]);
 
   useEffect(() => {
+    if (!uid) return;
+    return getCloud()?.watch(uid, () => setRemote((previous) => previous + 1));
+  }, [uid]);
+
+  useEffect(() => {
     const cloud = getCloud();
     if (!cloud || !uid || !data) return;
-    const timer = setTimeout(() => run(cloud, uid, reload), DELAY_MS);
+    const timer = setTimeout(() => runSync(cloud, uid, reload), DELAY_MS);
     return () => clearTimeout(timer);
-  }, [uid, data, reload, resumed]);
+  }, [uid, data, reload, resumed, remote]);
 
   return null;
 }

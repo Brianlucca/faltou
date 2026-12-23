@@ -61,7 +61,8 @@ export function mergeData(local: Data, remote: Data, now = Date.now()): Data {
   let merged = withoutDeleted(local, removed);
   const localIds = new Set(allPurchases(merged).flatMap((purchase) => purchase.items.map((item) => item.id)));
 
-  for (const purchase of allPurchases(remote)) {
+  const unknown = (purchase: Purchase) => Number(!merged.purchases[purchase.id]);
+  for (const purchase of allPurchases(remote).sort((a, b) => unknown(a) - unknown(b))) {
     const incoming = purchase.items.filter((item) => !localIds.has(item.id) && !removed.has(item.id));
     if (merged.purchases[purchase.id]) {
       merged = joinPurchase(merged, purchase, incoming, now);
