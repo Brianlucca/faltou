@@ -5,16 +5,7 @@ import { mergeData } from '../domain/merge';
 import { readRemote, type Remote } from '../domain/remote';
 import type { Data, MonthKey } from '../domain/types';
 import { updateData } from '../storage/repository';
-
-const TIMEOUT_MS = 15_000;
-
-// Sem rede o SDK deixa a gravação pendente para sempre.
-function withTimeout<T>(promise: Promise<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Sem resposta da nuvem')), TIMEOUT_MS);
-    promise.then(resolve, reject).finally(() => clearTimeout(timer));
-  });
-}
+import { withTimeout } from './timeout';
 
 async function pull(db: Firestore, uid: string): Promise<Remote> {
   const [user, months] = await withTimeout(
