@@ -47,7 +47,6 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
   const [first] = useState(() => createPurchase(month));
   const open = purchasesOf(data, month).filter((purchase) => !isFinished(purchase));
   const asked = data.purchases[chosen ?? compra ?? ''];
-  // Escolher "Nova compra" deixa sem destino até o primeiro item criar a compra.
   const receiver =
     chosen === first.id
       ? data.purchases[first.id]
