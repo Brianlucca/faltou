@@ -35,7 +35,6 @@ export function describeLine({ quantityMilli, unit, unitCents }: Pick<Item, 'qua
   return unitCents === null ? quantity : `${quantity} × ${formatCents(unitCents)}`;
 }
 
-/** Data em que a compra foi criada; em mês lançado depois, avisa que é a data do lançamento. */
 export function purchaseDate({ month, createdAt }: Pick<Purchase, 'month' | 'createdAt'>): string {
   const created = new Date(createdAt);
   if (monthKeyOf(created) !== month) return `lançada em ${shortDate(createdAt)}`;
