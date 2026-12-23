@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BackHandler, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
@@ -43,6 +44,7 @@ export function Tutorial() {
 }
 
 function Steps() {
+  const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
   const step = STEPS[index];
   const last = index === STEPS.length - 1;
@@ -57,7 +59,10 @@ function Steps() {
   }, [index]);
 
   return (
-    <View accessibilityViewIsModal className="absolute inset-0 bg-bg px-6 pb-10 pt-14">
+    <View
+      accessibilityViewIsModal
+      className="absolute inset-0 bg-bg px-6"
+      style={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16 }}>
       <ScrollView contentContainerClassName="grow items-center justify-center gap-5">
         <View className="h-28 w-28 items-center justify-center rounded-card bg-surface">
           <Icon name={step.icon} tone="primary" size={56} />
