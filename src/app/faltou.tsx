@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Button } from '../components/Button';
+import { Chip } from '../components/Chip';
 import { DataGate } from '../components/DataGate';
 import { EmptyState } from '../components/EmptyState';
 import { monthTitle, plural, shortMonth } from '../components/format';
@@ -15,7 +16,7 @@ import { Segmented } from '../components/Segmented';
 import { Toast } from '../components/Toast';
 import { useItemActions } from '../components/useItemActions';
 import { useMonthParam } from '../components/useMonthParam';
-import { addPurchase, createPurchase, isFinished, monthItems, openPurchase, purchaseName } from '../domain/data';
+import { addPurchase, createPurchase, isFinished, monthItems, openPurchase, purchaseName, purchasesOf } from '../domain/data';
 import { addEntry, listEntries, removeEntry, setEntryDone } from '../domain/list';
 import { findMissing, type MissingItem } from '../domain/missing';
 import { formatCents, lineCents, totalCents } from '../domain/money';
@@ -42,9 +43,17 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
   const [taking, setTaking] = useState<MissingItem | null>(null);
   const [failed, setFailed] = useState(false);
   const { dismissMissing, restoreMissing, update } = useData();
-  const asked = data.purchases[compra ?? ''];
-  const receiver = asked?.month === month && !isFinished(asked) ? asked : openPurchase(data, month);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [first] = useState(() => createPurchase(month));
+  const open = purchasesOf(data, month).filter((purchase) => !isFinished(purchase));
+  const asked = data.purchases[chosen ?? compra ?? ''];
+  // Escolher "Nova compra" deixa sem destino até o primeiro item criar a compra.
+  const receiver =
+    chosen === first.id
+      ? data.purchases[first.id]
+      : asked?.month === month && !isFinished(asked)
+        ? asked
+        : openPurchase(data, month);
   const fresh = receiver ? undefined : first;
   const receiverId = receiver?.id ?? first.id;
   const receiverName = purchaseName(receiver ?? addPurchase(data, first).purchases[first.id]!);
@@ -105,10 +114,27 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
           {!taking && <Toast notice={actions.notice} />}
           {failed && <Text className="text-caption text-missing">Não consegui salvar no aparelho. Tente de novo.</Text>}
           {!empty && isCurrent && (
-            <Text className="text-caption text-muted">
-              “Peguei” adiciona em {receiverName}
-              {fresh ? ', uma compra nova' : ''}.
-            </Text>
+            <View className="gap-1.5">
+              <Text className="text-caption text-muted">
+                “Peguei” adiciona em {receiverName}
+                {fresh ? ', uma compra nova' : ''}.{open.length > 0 ? ' Toque para trocar:' : ''}
+              </Text>
+              {open.length > 0 && (
+                <View className="flex-row flex-wrap gap-2">
+                  {open.map((purchase) => (
+                    <Chip
+                      key={purchase.id}
+                      label={purchaseName(purchase)}
+                      selected={purchase.id === receiver?.id}
+                      onPress={() => setChosen(purchase.id)}
+                    />
+                  ))}
+                  {!data.purchases[first.id] && (
+                    <Chip label="Nova compra" selected={!receiver} onPress={() => setChosen(first.id)} />
+                  )}
+                </View>
+              )}
+            </View>
           )}
           {empty ? (
             <Button label="Voltar à compra" onPress={back} />
