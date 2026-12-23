@@ -1,4 +1,4 @@
-import { lineCents, pricedQuantity, totalCents } from './money';
+import { lineCents, pricedQuantity, priceUnit, totalCents } from './money';
 import { itemKey } from './normalize';
 import type { Item, Unit } from './types';
 
@@ -19,12 +19,10 @@ export type Comparison = {
   both: { a: ComparedItem; b: ComparedItem }[];
 };
 
-const BASE_UNITS: Partial<Record<Unit, Unit>> = { g: 'kg', mL: 'L' };
-
 function group(items: Item[]): Map<string, ComparedItem> {
   const groups = new Map<string, Item[]>();
   for (const item of items) {
-    const key = `${itemKey(item.name)}|${BASE_UNITS[item.unit] ?? item.unit}`;
+    const key = `${itemKey(item.name)}|${priceUnit(item.unit)}`;
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
   return new Map([...groups].map(([key, entries]) => [key, summarize(entries)]));
@@ -39,7 +37,7 @@ function summarize(entries: Item[]): ComparedItem {
 
   return {
     name,
-    unit: BASE_UNITS[unit] ?? unit,
+    unit: priceUnit(unit),
     quantityMilli: Math.round(entries.reduce((sum, item) => sum + quantityOf(item), 0) * 1000),
     averageCents: priced.length ? Math.round(pricedTotal / pricedSum) : null,
   };
