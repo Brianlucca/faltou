@@ -14,6 +14,7 @@ export function HomeHeader({ tab, onTab, onShare }: Props) {
     <View>
       <Header
         title="Faltou"
+        logo
         right={
           <View className="flex-row gap-1">
             {onShare && <IconButton name="share-2" label="Compartilhar a lista" onPress={onShare} />}
