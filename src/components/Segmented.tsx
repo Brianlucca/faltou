@@ -6,7 +6,6 @@ type Props<T> = { options: Option<T>[]; value: T; onChange: (value: T) => void }
 
 export function Segmented<T extends string>({ options, value, onChange }: Props<T>) {
   return (
-    // Com fonte grande as opções descem de linha; nenhuma é cortada.
     <View className="flex-row flex-wrap rounded-control bg-surface2 p-1">
       {options.map((option) => {
         const selected = option.value === value;
