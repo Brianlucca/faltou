@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 
@@ -14,6 +15,7 @@ import { DataProvider } from '../storage/useData';
 
 export default function RootLayout() {
   const colors = useColors();
+  const dark = useColorScheme() === 'dark';
   const reduceMotion = useReducedMotion();
   const [opening, setOpening] = useState(!reduceMotion);
 
@@ -27,7 +29,8 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <DataProvider>
-        <StatusBar style="auto" />
+        {/* Só depois da abertura, que usa ícones claros: ao montar, reaplica a cor certa para o tema. */}
+        {!opening && <StatusBar style={dark ? 'light' : 'dark'} />}
         <LockGate hold={opening}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
         </LockGate>
