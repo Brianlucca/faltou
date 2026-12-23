@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { ScrollView, Text } from 'react-native';
 
@@ -18,6 +19,7 @@ export default function Settings() {
           Segurança
         </Text>
         <BiometricSetting />
+        <Text className="mt-6 text-center text-caption text-muted">Faltou · versão {Constants.expoConfig?.version}</Text>
       </ScrollView>
     </Screen>
   );
