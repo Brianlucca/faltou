@@ -11,7 +11,6 @@ import { Screen } from '../components/Screen';
 import { ThemeSetting } from '../components/ThemeSetting';
 import { UpdateNotice } from '../components/UpdateNotice';
 
-// Endereço da landing page; sem ele o botão não aparece.
 const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL;
 
 export default function Settings() {
