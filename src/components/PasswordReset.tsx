@@ -10,7 +10,6 @@ type Status = 'idle' | 'sending' | 'sent' | { error: string };
 export function PasswordReset({ email, label }: { email: string; label: string }) {
   const { resetPassword } = useAuth();
   const [status, setStatus] = useState<Status>('idle');
-  // O estado só atualiza no próximo desenho: a trava barra o segundo toque.
   const busy = useRef(false);
 
   const send = async () => {
