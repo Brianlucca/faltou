@@ -27,7 +27,6 @@ type Props = {
   onClose: () => void;
   initial: ItemDraft;
   title?: string;
-  /** Compara o preço só com compras anteriores a esta. */
   purchaseId?: string;
   note?: string;
   total?: number;
@@ -38,7 +37,6 @@ type Props = {
   top?: ReactNode;
   bottom?: ReactNode;
   choices?: LabelPrice[];
-  /** Item vindo da câmera: sem sugestões, e o teclado só abre se faltou algo. */
   reading?: { focus: boolean };
 };
 
