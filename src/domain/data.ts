@@ -45,7 +45,6 @@ export function isFinished(purchase: Purchase | undefined): boolean {
   return purchase?.finished?.done === true;
 }
 
-/** A compra aberta mais recente do mês. */
 export function openPurchase(data: Data, month: MonthKey): Purchase | undefined {
   return purchasesOf(data, month).filter((purchase) => !isFinished(purchase)).at(-1);
 }
@@ -131,7 +130,6 @@ function firstDay(month: MonthKey): number {
   return new Date(year, number - 1, 1, 12).getTime();
 }
 
-/** Formato antigo, um registro por mês: vira a "Compra 1", com o mês como id (igual em todo aparelho). */
 function legacyPurchase(month: MonthKey, items: Item[], finished?: Closing): Purchase {
   const createdAt = items.length ? Math.min(...items.map((item) => item.createdAt)) : firstDay(month);
   return { id: month, month, number: 1, createdAt, items, ...(finished && { finished }) };
@@ -200,7 +198,6 @@ function withDismissed(data: Data, month: MonthKey, keys: string[]): Data {
   return { ...data, dismissed: { ...data.dismissed, [month]: keys } };
 }
 
-/** O instante sempre avança, para a ação local superar a que ela viu, mesmo com relógio atrasado. */
 export function setFinished(data: Data, id: string, done: boolean, now = Date.now()): Data {
   const purchase = data.purchases[id];
   if (!purchase) return data;
@@ -226,12 +223,10 @@ function setAmount(data: Data, id: string, field: 'budget' | 'paid', cents: numb
   return withPurchase(data, { ...purchase, [field]: { at, cents } });
 }
 
-/** `null` tira o orçamento. */
 export function setBudget(data: Data, id: string, cents: number | null, now = Date.now()): Data {
   return setAmount(data, id, 'budget', cents, now);
 }
 
-/** Vale também em compra finalizada; `null` apaga. */
 export function setPaid(data: Data, id: string, cents: number | null, now = Date.now()): Data {
   return setAmount(data, id, 'paid', cents, now);
 }
@@ -272,12 +267,10 @@ export function addItems(data: Data, id: string, items: Item[], now = Date.now()
   return tickCurrentMonth(added, id, items, now);
 }
 
-// A exclusão já pode ter subido para a nuvem: o que volta ganha id novo.
 function copyOf(item: Item, now: number): Item {
   return { ...item, id: createId(now) };
 }
 
-/** Desfaz a exclusão devolvendo o item à posição em que estava. */
 export function restoreItem(data: Data, id: string, item: Item, index: number, now = Date.now()): Data {
   const restored = copyOf(item, now);
   const next = addItems(data, id, [restored], now);
@@ -287,7 +280,6 @@ export function restoreItem(data: Data, id: string, item: Item, index: number, n
   return withPurchase(next, { ...purchase, items });
 }
 
-/** Desfaz a exclusão de uma compra, com o mesmo conteúdo. */
 export function restorePurchase(data: Data, removed: Purchase, now = Date.now()): Data {
   const purchase = { ...removed, id: createId(now), items: removed.items.map((item) => copyOf(item, now)) };
   const taken = purchasesOf(data, purchase.month).some((other) => other.number === purchase.number);
@@ -308,13 +300,11 @@ function tickCurrentMonth(data: Data, id: string, items: Item[], now: number): D
   return data.purchases[id]?.month === monthKeyOf(new Date(now)) ? tickList(data, items, now) : data;
 }
 
-/** Os itens do cupom entram no lugar de tudo que estava anotado; a lista de compras continua marcada. */
 export function replaceItems(data: Data, id: string, items: Item[], now = Date.now()): Data {
   const noted = openOrThrow(data, id).items.map((item) => item.id);
   return tickCurrentMonth(swapItems(data, id, noted, items, now), id, items, now);
 }
 
-/** Volta os anotados e tira os importados; o que entrou depois da troca fica. */
 export function undoReplace(data: Data, id: string, noted: Item[], importedIds: string[], now = Date.now()): Data {
   const restored = noted.map((item) => copyOf(item, now));
   const swapped = swapItems(data, id, importedIds, restored, now);
