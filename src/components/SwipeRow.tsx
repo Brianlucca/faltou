@@ -6,7 +6,6 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Icon } from './Icon';
 
-/** Atalho: quem não usa o gesto tem um botão de excluir na linha ou na tela de edição. */
 export function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete?: () => Promise<boolean> }) {
   const { width } = useWindowDimensions();
   const offset = useSharedValue(0);
