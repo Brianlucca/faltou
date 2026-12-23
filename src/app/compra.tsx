@@ -1,7 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 
+import { AmountSheet } from '../components/AmountSheet';
+import { budgetText } from '../components/amountText';
 import { Button } from '../components/Button';
 import { DataGate } from '../components/DataGate';
 import { EmptyState } from '../components/EmptyState';
@@ -15,14 +18,17 @@ import { MonthSheets, type SheetState } from '../components/MonthSheets';
 import { PriceTag } from '../components/PriceTag';
 import { PurchaseOptions } from '../components/PurchaseOptions';
 import { Screen } from '../components/Screen';
+import { SwipeRow } from '../components/SwipeRow';
 import { Toast } from '../components/Toast';
 import { useItemActions } from '../components/useItemActions';
 import { usePurchaseParam } from '../components/usePurchaseParam';
-import { isFinished, purchaseName } from '../domain/data';
+import { isFinished, purchaseName, setBudget } from '../domain/data';
 import { findMissing } from '../domain/missing';
 import { totalCents, unpricedCount } from '../domain/money';
 import { monthKeyOf } from '../domain/month';
 import type { Data, MonthKey, Purchase } from '../domain/types';
+import { useKeepAwakeWhile } from '../services/keepAwake';
+import { useData } from '../storage/useData';
 
 export default function PurchaseRoute() {
   return <DataGate>{(data) => <PurchaseGate data={data} />}</DataGate>;
@@ -46,10 +52,13 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
   const { adicionar } = useLocalSearchParams<{ adicionar?: string }>();
   const [chosen, setSheet] = useState<SheetState>(null);
   const [options, setOptions] = useState(false);
+  const [budgeting, setBudgeting] = useState(false);
   const actions = useItemActions(purchase.id);
+  const { update } = useData();
   const { id, month, items } = purchase;
   const finished = isFinished(purchase);
   const sheet: SheetState = finished ? null : (chosen ?? (adicionar ? { kind: 'add' } : null));
+  useKeepAwakeWhile(!finished);
 
   const changeSheet = (next: SheetState) => {
     if (adicionar) router.setParams({ adicionar: undefined });
@@ -76,18 +85,24 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
       }
       footer={
         finished ? (
-          <FinishedFooter id={id} count={items.length} cents={totalCents(items)} />
+          <FinishedFooter purchase={purchase} />
         ) : (
           <>
             {!sheet && <Toast notice={actions.notice} />}
-            <PriceTag caption={unpriced ? `${count} · ${unpriced} sem preço` : count} cents={totalCents(items)} />
+            <PriceTag
+              caption={unpriced ? `${count} · ${unpriced} sem preço` : count}
+              cents={totalCents(items)}
+              detail={budgetText(purchase)}
+              hint="Mudar o orçamento"
+              onPress={() => setBudgeting(true)}
+            />
             <View className="flex-row gap-2.5">
               <Button label="Adicionar item" icon="plus" className="flex-1" onPress={() => changeSheet({ kind: 'add' })} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Ler etiqueta ou código de barras com a câmera"
                 onPress={() => changeSheet({ kind: 'scan' })}
-                className="w-[76px] items-center justify-center gap-0.5 rounded-control border-[1.5px] border-primary">
+                className="min-w-[76px] items-center justify-center gap-0.5 px-2 rounded-control border-[1.5px] border-primary">
                 <Icon name="camera" tone="primary" />
                 <Text className="text-caption font-bold text-primary">Câmera</Text>
               </Pressable>
@@ -110,12 +125,27 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
         <ScrollView contentContainerClassName="px-4 pb-2">
           {finished && <FinishedNotice />}
           {(finished || month === monthKeyOf(new Date())) && <MissingBanner data={data} month={month} id={id} finished={finished} />}
-          {items.map((item) => (
-            <ItemRow key={item.id} item={item} onPress={finished ? undefined : () => changeSheet({ kind: 'edit', item })} />
-          ))}
+          {/* Só o que entra depois de a tela abrir é animado. */}
+          <LayoutAnimationConfig skipEntering>
+            {items.map((item) => (
+              <SwipeRow key={item.id} onDelete={finished ? undefined : () => actions.remove(item, items.indexOf(item))}>
+                <ItemRow item={item} onPress={finished ? undefined : () => changeSheet({ kind: 'edit', item })} />
+              </SwipeRow>
+            ))}
+          </LayoutAnimationConfig>
         </ScrollView>
       )}
       <MonthSheets data={data} purchase={purchase} state={sheet} onChange={changeSheet} actions={actions} />
+      {budgeting && (
+        <AmountSheet
+          title="Orçamento"
+          label="Quero gastar até"
+          note="Eu aviso quanto ainda sobra, ou quanto passou."
+          initial={purchase.budget?.cents ?? null}
+          onSave={(cents) => update((current) => setBudget(current, id, cents))}
+          onClose={() => setBudgeting(false)}
+        />
+      )}
       {options && <PurchaseOptions purchase={purchase} onClose={() => setOptions(false)} />}
     </Screen>
   );
