@@ -10,7 +10,6 @@ type Props = {
   onClose: () => void;
   children: ReactNode;
   full?: boolean;
-  /** Fixos: continuam visíveis com o teclado aberto. */
   header?: ReactNode;
   footer?: ReactNode;
 };
