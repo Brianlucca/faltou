@@ -8,6 +8,7 @@ import { DeleteAccountSheet } from '../components/DeleteAccountSheet';
 import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
 import { Header } from '../components/Header';
+import { PasswordReset } from '../components/PasswordReset';
 import { Screen } from '../components/Screen';
 import { SyncLine } from '../components/SyncLine';
 import { useKeyboardVisible } from '../components/useKeyboardVisible';
@@ -15,7 +16,7 @@ import { useAuth, type User } from '../services/auth';
 import { useSyncStatus } from '../services/syncStatus';
 
 export default function Account() {
-  const { configured, user, providers, signIn, signUp, signInWithGoogle, signOut } = useAuth();
+  const { configured, user, signIn, signUp, signOut } = useAuth();
   const { deletionPending } = useSyncStatus();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -75,20 +76,14 @@ export default function Account() {
             {!keyboard && (
               <Text className="text-body text-muted">Entre para guardar uma cópia das compras na nuvem. O app funciona sem conta.</Text>
             )}
-            {providers.includes('google') && (
-              <>
-                <Button label="Entrar com Google" icon="log-in" variant="ghost" disabled={busy} onPress={() => run(signInWithGoogle)} />
-                <Text className="text-center text-caption text-muted">ou com e-mail</Text>
-              </>
-            )}
             <Field label="E-mail" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
             <Field label="Senha" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="password" />
+            <PasswordReset key={email} email={email} label="Esqueci minha senha" />
           </>
         )}
       </ScrollView>
       {deleting && user && (
         <DeleteAccountSheet
-          user={user}
           onClose={() => setDeleting(false)}
           onDeleted={() => {
             setDeleting(false);
@@ -125,6 +120,7 @@ function SignedIn({ user, deletionPending, onDelete }: { user: User; deletionPen
         <SyncLine />
         <Text className="text-caption text-muted">Ao sair, as compras continuam neste aparelho.</Text>
       </View>
+      <PasswordReset email={user.email ?? ''} label="Trocar senha" />
       <Button label="Excluir conta" icon="user-x" variant="danger" className="mt-4" onPress={onDelete} />
     </>
   );
