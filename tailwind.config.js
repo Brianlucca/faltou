@@ -4,6 +4,8 @@ const c = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 module.exports = {
   content: ['./src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
+  // Sem isto a web lança erro ao abrir; as cores continuam vindo da media query do global.css.
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
