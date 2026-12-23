@@ -1,0 +1,278 @@
+import { isMonthKey } from './month';
+import { UNITS, type Closing, type Data, type Item, type ItemDraft, type MonthKey, type Purchase, type Unit } from './types';
+
+export function emptyData(): Data {
+  return { version: 2, purchases: {} };
+}
+
+function createId(now: number): string {
+  return `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function createItem(draft: ItemDraft, now = Date.now()): Item {
+  return { ...draft, name: draft.name.trim(), id: createId(now), createdAt: now };
+}
+
+export function createPurchase(month: MonthKey, now = Date.now()): Omit<Purchase, 'number'> {
+  return { id: createId(now), month, createdAt: now, items: [] };
+}
+
+export function allPurchases(data: Data): Purchase[] {
+  return Object.values(data.purchases) as Purchase[];
+}
+
+export function purchasesOf(data: Data, month: MonthKey): Purchase[] {
+  return allPurchases(data)
+    .filter((purchase) => purchase.month === month)
+    .sort((a, b) => a.number - b.number || a.createdAt - b.createdAt);
+}
+
+export function monthsOf(data: Data): MonthKey[] {
+  return [...new Set(allPurchases(data).map((purchase) => purchase.month))].sort();
+}
+
+export function monthItems(data: Data, month: MonthKey): Item[] {
+  return purchasesOf(data, month).flatMap((purchase) => purchase.items);
+}
+
+export function purchaseName({ name, number }: Pick<Purchase, 'name' | 'number'>): string {
+  return name || `Compra ${number}`;
+}
+
+export function isFinished(purchase: Purchase | undefined): boolean {
+  return purchase?.finished?.done === true;
+}
+
+/** A compra aberta mais recente do mês. */
+export function openPurchase(data: Data, month: MonthKey): Purchase | undefined {
+  return purchasesOf(data, month).filter((purchase) => !isFinished(purchase)).at(-1);
+}
+
+export function emptyPurchase(data: Data, month: MonthKey): Purchase | undefined {
+  return purchasesOf(data, month).filter((purchase) => !purchase.items.length && !isFinished(purchase)).at(-1);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isInteger(value: unknown, minimum: number): value is number {
+  return Number.isSafeInteger(value) && (value as number) >= minimum;
+}
+
+export function isItemDraft(value: unknown): value is ItemDraft {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.name === 'string' &&
+    value.name.trim() !== '' &&
+    isInteger(value.quantityMilli, 1) &&
+    UNITS.includes(value.unit as Unit) &&
+    (value.unitCents === null || isInteger(value.unitCents, 0))
+  );
+}
+
+export function isItem(value: unknown): value is Item {
+  if (!isRecord(value) || !isItemDraft(value)) return false;
+  const { id, createdAt } = value as Record<string, unknown>;
+  return typeof id === 'string' && isInteger(createdAt, 0);
+}
+
+function isStringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+}
+
+function isClosing(value: unknown): value is Closing {
+  return isRecord(value) && isInteger(value.at, 0) && typeof value.done === 'boolean';
+}
+
+type Read<T> = { value: T; lossless: boolean };
+
+function readPurchase(id: string, value: unknown): Read<Purchase | null> {
+  if (!isRecord(value) || !isMonthKey(value.month) || !Array.isArray(value.items) || !isInteger(value.number, 1)) {
+    return { value: null, lossless: false };
+  }
+  const { month, number, name, createdAt, finished } = value;
+  const items = value.items.filter(isItem);
+  const purchase: Purchase = { id, month, number, createdAt: isInteger(createdAt, 0) ? createdAt : 0, items };
+  if (typeof name === 'string') purchase.name = name;
+  if (isClosing(finished)) purchase.finished = { at: finished.at, done: finished.done };
+  const lossless =
+    items.length === value.items.length &&
+    isInteger(createdAt, 0) &&
+    (name === undefined || typeof name === 'string') &&
+    (finished === undefined || isClosing(finished));
+  return { value: purchase, lossless };
+}
+
+function readMonthMap<T>(source: unknown, accepts: (value: unknown) => value is T): Read<Partial<Record<MonthKey, T>> | undefined> {
+  if (source === undefined) return { value: undefined, lossless: true };
+  if (!isRecord(source)) return { value: undefined, lossless: false };
+  const entries = Object.entries(source);
+  const valid = entries.filter(([key, value]) => isMonthKey(key) && accepts(value));
+  return { value: Object.fromEntries(valid) as Partial<Record<MonthKey, T>>, lossless: valid.length === entries.length };
+}
+
+function readExtras(value: Record<string, unknown>, data: Data): boolean {
+  const dismissed = readMonthMap(value.dismissed, isStringList);
+  const lastNumber = readMonthMap(value.lastNumber, (entry): entry is number => isInteger(entry, 1));
+  if (dismissed.value) data.dismissed = dismissed.value;
+  if (lastNumber.value) data.lastNumber = lastNumber.value;
+  const { removed } = value;
+  if (isStringList(removed)) data.removed = removed;
+  return dismissed.lossless && lastNumber.lossless && (removed === undefined || isStringList(removed));
+}
+
+function firstDay(month: MonthKey): number {
+  const [year, number] = month.split('-').map(Number);
+  return new Date(year, number - 1, 1, 12).getTime();
+}
+
+/** Formato antigo, um registro por mês: vira a "Compra 1", com o mês como id (igual em todo aparelho). */
+function legacyPurchase(month: MonthKey, items: Item[], finished?: Closing): Purchase {
+  const createdAt = items.length ? Math.min(...items.map((item) => item.createdAt)) : firstDay(month);
+  return { id: month, month, number: 1, createdAt, items, ...(finished && { finished }) };
+}
+
+function migrate(value: Record<string, unknown>, data: Data): boolean {
+  if (!isRecord(value.months)) return false;
+  const finished = readMonthMap(value.finished, isClosing);
+  let lossless = finished.lossless;
+  for (const [month, items] of Object.entries(value.months)) {
+    if (!isMonthKey(month) || !Array.isArray(items)) {
+      lossless = false;
+      continue;
+    }
+    const valid = items.filter(isItem);
+    lossless &&= valid.length === items.length;
+    const closing = finished.value?.[month];
+    data.purchases[month] = legacyPurchase(month, valid, closing && { at: closing.at, done: closing.done });
+    data.lastNumber = { ...data.lastNumber, [month]: 1 };
+  }
+  return lossless;
+}
+
+function readPurchases(source: unknown, data: Data): boolean {
+  if (!isRecord(source)) return false;
+  let lossless = true;
+  for (const [id, entry] of Object.entries(source)) {
+    const read = readPurchase(id, entry);
+    lossless &&= read.lossless;
+    if (read.value) data.purchases[id] = read.value;
+  }
+  return lossless;
+}
+
+export function readData(value: unknown): { data: Data; lossless: boolean } {
+  const data = emptyData();
+  if (!isRecord(value) || (value.version !== 1 && value.version !== 2)) return { data, lossless: false };
+  const extras = readExtras(value, data);
+  const body = value.version === 1 ? migrate(value, data) : readPurchases(value.purchases, data);
+  return { data, lossless: extras && body };
+}
+
+function withPurchase(data: Data, purchase: Purchase): Data {
+  return { ...data, purchases: { ...data.purchases, [purchase.id]: purchase } };
+}
+
+export function addPurchase(data: Data, purchase: Omit<Purchase, 'number'>): Data {
+  if (data.purchases[purchase.id]) return data;
+  const { month } = purchase;
+  const number = Math.max(data.lastNumber?.[month] ?? 0, ...purchasesOf(data, month).map((other) => other.number)) + 1;
+  const next = withPurchase(data, { ...purchase, number });
+  return { ...next, lastNumber: { ...data.lastNumber, [month]: number } };
+}
+
+export function renamePurchase(data: Data, id: string, name: string): Data {
+  const purchase = data.purchases[id];
+  return purchase ? withPurchase(data, { ...purchase, name: name.trim() }) : data;
+}
+
+function withRemoved(data: Data, ids: string[]): Data {
+  if (!ids.length) return data;
+  return { ...data, removed: [...new Set([...(data.removed ?? []), ...ids])] };
+}
+
+function withoutRemoved(data: Data, ids: string[]): Data {
+  if (!data.removed) return data;
+  const restored = new Set(ids);
+  return { ...data, removed: data.removed.filter((id) => !restored.has(id)) };
+}
+
+function withDismissed(data: Data, month: MonthKey, keys: string[]): Data {
+  return { ...data, dismissed: { ...data.dismissed, [month]: keys } };
+}
+
+/** O instante sempre avança, para a ação local superar a que ela viu, mesmo com relógio atrasado. */
+export function setFinished(data: Data, id: string, done: boolean, now = Date.now()): Data {
+  const purchase = data.purchases[id];
+  if (!purchase) return data;
+  const at = Math.max(now, (purchase.finished?.at ?? -1) + 1);
+  return withPurchase(data, { ...purchase, finished: { at, done } });
+}
+
+export function finishPurchase(data: Data, id: string, now?: number): Data {
+  const purchase = data.purchases[id];
+  if (!purchase?.items.length || isFinished(purchase)) return data;
+  return setFinished(data, id, true, now);
+}
+
+export function reopenPurchase(data: Data, id: string, now?: number): Data {
+  return isFinished(data.purchases[id]) ? setFinished(data, id, false, now) : data;
+}
+
+function openOrThrow(data: Data, id: string): Purchase {
+  const purchase = data.purchases[id];
+  if (!purchase) throw new Error('Compra não encontrada');
+  if (isFinished(purchase)) throw new Error('Compra finalizada');
+  return purchase;
+}
+
+export function dismissMissing(data: Data, month: MonthKey, key: string): Data {
+  const keys = data.dismissed?.[month] ?? [];
+  return keys.includes(key) ? data : withDismissed(data, month, [...keys, key]);
+}
+
+export function restoreMissing(data: Data, month: MonthKey, key: string): Data {
+  const keys = data.dismissed?.[month] ?? [];
+  return keys.includes(key) ? withDismissed(data, month, keys.filter((k) => k !== key)) : data;
+}
+
+export function removePurchase(data: Data, id: string): Data {
+  const purchase = data.purchases[id];
+  if (!purchase) return data;
+  const purchases = { ...data.purchases };
+  delete purchases[id];
+  const ids = [id, ...purchase.items.map((item) => item.id)];
+  const next = withRemoved({ ...data, purchases }, ids);
+  const emptied = !purchasesOf(next, purchase.month).length;
+  return emptied && data.dismissed?.[purchase.month] ? withDismissed(next, purchase.month, []) : next;
+}
+
+export function addItems(data: Data, id: string, items: Item[]): Data {
+  if (!items.every(isItem)) throw new Error('Item inválido');
+  const purchase = openOrThrow(data, id);
+  const next = withoutRemoved(data, items.map((item) => item.id));
+  return withPurchase(next, { ...purchase, items: [...purchase.items, ...items] });
+}
+
+/** Desfaz a exclusão devolvendo o item à posição em que estava. */
+export function restoreItem(data: Data, id: string, item: Item, index: number): Data {
+  const next = addItems(data, id, [item]);
+  const purchase = next.purchases[id]!;
+  const items = purchase.items.slice(0, -1);
+  items.splice(index, 0, item);
+  return withPurchase(next, { ...purchase, items });
+}
+
+export function updateItem(data: Data, id: string, item: Item): Data {
+  if (!isItem(item)) throw new Error('Item inválido');
+  const purchase = openOrThrow(data, id);
+  const items = purchase.items.map((current) => (current.id === item.id ? item : current));
+  return withPurchase(data, { ...purchase, items });
+}
+
+export function removeItem(data: Data, id: string, itemId: string): Data {
+  const purchase = openOrThrow(data, id);
+  const next = withRemoved(data, [itemId]);
+  return withPurchase(next, { ...purchase, items: purchase.items.filter((item) => item.id !== itemId) });
+}
