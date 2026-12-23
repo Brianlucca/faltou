@@ -4,7 +4,6 @@ import { budgetStatus, formatCents, formatQuantity, lineCents, paidStatus, total
 import { monthLabel } from './month';
 import type { Data, Item, Purchase } from './types';
 
-/** Só o que falta comprar; `null` se não houver nada. */
 export function listText(data: Data): string | null {
   const pending = listEntries(data).filter((entry) => !entry.done);
   if (!pending.length) return null;
