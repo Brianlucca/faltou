@@ -7,10 +7,8 @@ import { excuseNextLeave } from './appLock';
 
 export type { Update };
 
-// A API gratuita dorme e demora a acordar.
 const TIMEOUT_MS = 60_000;
 
-/** `null` sem novidade, sem API ou em qualquer falha: o aviso nunca atrapalha o app. */
 export async function checkForUpdate(): Promise<Update | null> {
   const base = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '');
   const current = Constants.expoConfig?.version;
