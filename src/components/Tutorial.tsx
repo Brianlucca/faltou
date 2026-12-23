@@ -1,0 +1,79 @@
+import { useEffect, useState } from 'react';
+import { BackHandler, ScrollView, Text, View } from 'react-native';
+
+import { Button } from './Button';
+import { Icon, type IconName } from './Icon';
+import { closeTutorial, useTutorialOpen } from './tutorialState';
+
+const STEPS: { icon: IconName; title: string; text: string }[] = [
+  {
+    icon: 'shopping-cart',
+    title: 'Anote enquanto compra',
+    text: 'Abra uma compra e toque em "Adicionar item". O botão "Câmera" lê a etiqueta ou o código de barras.',
+  },
+  {
+    icon: 'edit-2',
+    title: 'Errou? É só tocar',
+    text: 'Toque em cima de um item para mudar nome, quantidade ou preço. Arraste o item para o lado para apagar.',
+  },
+  {
+    icon: 'maximize',
+    title: 'Importe o cupom fiscal',
+    text: 'Depois de pagar, abra a compra e toque no quadrado no alto. Na conferência, toque no item com o lápis para corrigir o que veio errado.',
+  },
+  {
+    icon: 'target',
+    title: 'Controle o gasto',
+    text: 'Toque no preço grande, embaixo da compra, para dizer até quanto quer gastar. Depois toque em "Finalizar compra".',
+  },
+  {
+    icon: 'list',
+    title: 'Faça sua lista',
+    text: 'Na aba "Lista", anote o que precisa comprar antes de sair de casa.',
+  },
+  {
+    icon: 'settings',
+    title: 'Do seu jeito',
+    text: 'Na engrenagem você muda as cores, entra na conta e pode ver este tutorial de novo.',
+  },
+];
+
+export function Tutorial() {
+  return useTutorialOpen() ? <Steps /> : null;
+}
+
+function Steps() {
+  const [index, setIndex] = useState(0);
+  const step = STEPS[index];
+  const last = index === STEPS.length - 1;
+
+  useEffect(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (index) setIndex(index - 1);
+      else closeTutorial();
+      return true;
+    });
+    return () => back.remove();
+  }, [index]);
+
+  return (
+    <View accessibilityViewIsModal className="absolute inset-0 bg-bg px-6 pb-10 pt-14">
+      <ScrollView contentContainerClassName="grow items-center justify-center gap-5">
+        <View className="h-28 w-28 items-center justify-center rounded-card bg-surface">
+          <Icon name={step.icon} tone="primary" size={56} />
+        </View>
+        <Text accessibilityRole="header" className="text-center text-[26px] font-extrabold text-ink">
+          {step.title}
+        </Text>
+        <Text className="text-center text-item text-ink">{step.text}</Text>
+      </ScrollView>
+      <Text className="mb-3 text-center text-caption text-muted">
+        {index + 1} de {STEPS.length}
+      </Text>
+      <View className="gap-2.5">
+        <Button label={last ? 'Começar' : 'Próximo'} onPress={last ? closeTutorial : () => setIndex(index + 1)} />
+        {!last && <Button label="Pular" variant="ghost" onPress={closeTutorial} />}
+      </View>
+    </View>
+  );
+}
