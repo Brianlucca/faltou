@@ -18,7 +18,7 @@ export function ReplaceDialog({ purchase, incoming, onReplace, onAdd, onClose }:
   const noted = plural(purchase.items.length, 'item anotado', 'itens anotados');
   const message =
     `${purchaseName(purchase)} já tem ${noted} (${formatCents(totalCents(purchase.items))}). ` +
-    `Ao trocar, eles saem e ficam ${plural(incoming.length, 'item', 'itens')} do cupom (${formatCents(totalCents(incoming))}).`;
+    `Ao trocar, ${purchase.items.length === 1 ? 'ele sai' : 'eles saem'} e ${incoming.length === 1 ? 'fica' : 'ficam'} ${plural(incoming.length, 'item', 'itens')} do cupom (${formatCents(totalCents(incoming))}).`;
 
   return (
     <Dialog title="Está tudo certo?" message={message} onClose={onClose}>
