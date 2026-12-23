@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 238 241 234; --surface: 255 255 255; --surface2: 227 232 223;
+  --ink: 21 32 27; --muted: 79 93 86; --line: 203 211 200; --field: 111 125 116;
+  --primary: 42 59 196; --on-primary: 255 255 255; --tag: 255 210 63; --on-tag: 28 26 5;
+  --missing: 179 38 30; --missing-soft: 252 233 230; --ok: 28 107 69;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 15 21 18; --surface: 24 32 28; --surface2: 34 44 38;
+    --ink: 236 242 237; --muted: 163 177 169; --line: 47 59 52; --field: 113 130 120;
+    --primary: 154 168 255; --on-primary: 14 20 64; --tag: 255 210 63; --on-tag: 28 26 5;
+    --missing: 255 144 133; --missing-soft: 58 29 26; --ok: 111 211 160;
+  }
+}
