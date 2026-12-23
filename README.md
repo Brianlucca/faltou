@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/design/logo.svg" width="128" alt="Logo do Faltou: etiqueta de preço amarela com uma lista em que o último item está tracejado em vermelho"></p>
+
 # Faltou
 
 **Lista de mercado que soma a compra na hora e avisa o que ficou de fora.**
