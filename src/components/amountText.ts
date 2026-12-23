@@ -10,6 +10,17 @@ export function budgetText(purchase: Purchase): string {
     : `Sobra ${formatCents(leftCents)} de ${formatCents(budgetCents)}`;
 }
 
+export function leftoverText(purchase: Purchase): string | null {
+  const status = budgetStatus(purchase);
+  if (!status) return null;
+  const left = status.budgetCents - (purchase.paid?.cents ?? status.totalCents);
+  const budget = formatCents(status.budgetCents);
+  if (left === 0) return `Gastou exatamente o orçamento de ${budget}`;
+  return left < 0
+    ? `Passou ${formatCents(-left)} do orçamento de ${budget}`
+    : `Sobrou ${formatCents(left)} do orçamento de ${budget}`;
+}
+
 export function differenceText(differenceCents: number): string {
   if (!differenceCents) return 'igual ao total do app';
   return `${formatCents(Math.abs(differenceCents))} ${differenceCents > 0 ? 'a mais' : 'a menos'} que o app`;
