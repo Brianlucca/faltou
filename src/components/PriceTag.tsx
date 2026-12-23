@@ -8,7 +8,6 @@ import { Icon } from './Icon';
 type Props = {
   caption: string;
   cents: number;
-  /** Segunda linha (orçamento, valor pago). */
   detail?: string;
   onPress?: () => void;
   hint?: string;
