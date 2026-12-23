@@ -13,7 +13,6 @@ export function makeItem(name: string, overrides: Partial<Item> = {}): Item {
   };
 }
 
-/** Uma compra por mês, com o mês como id. */
 export function makeData(months: Partial<Record<MonthKey, Item[]>>, overrides: Partial<Data> = {}): Data {
   const { purchases } = readData({ version: 1, months }).data;
   return { ...emptyData(), purchases, ...overrides };
