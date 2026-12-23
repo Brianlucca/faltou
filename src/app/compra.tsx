@@ -11,6 +11,7 @@ import { EmptyState } from '../components/EmptyState';
 import { FinishedFooter } from '../components/FinishedFooter';
 import { monthTitle, plural, shortDate } from '../components/format';
 import { Header } from '../components/Header';
+import { useHomeUndo } from '../components/homeUndo';
 import { Icon } from '../components/Icon';
 import { IconButton } from '../components/IconButton';
 import { ItemRow } from '../components/ItemRow';
@@ -54,6 +55,7 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
   const [options, setOptions] = useState(false);
   const [budgeting, setBudgeting] = useState(false);
   const actions = useItemActions(purchase.id);
+  const swapUndo = useHomeUndo();
   const { update } = useData();
   const { id, month, items } = purchase;
   const finished = isFinished(purchase);
@@ -88,7 +90,7 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
           <FinishedFooter purchase={purchase} />
         ) : (
           <>
-            {!sheet && <Toast notice={actions.notice} />}
+            {!sheet && <Toast notice={actions.notice ?? swapUndo} />}
             <PriceTag
               caption={unpriced ? `${count} · ${unpriced} sem preço` : count}
               cents={totalCents(items)}
