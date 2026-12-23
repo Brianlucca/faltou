@@ -53,3 +53,20 @@ SAL (Código: 2) Qtde.: 0 UN: UN Vl. Unit.: 2,00 Vl. Total 0,00
 CAFE (Código: 3) Qtde.: 1 UN: UN Vl. Unit.: 9,00 Vl. Total 9,00`);
   expect(receipt.items.map((item) => item.name)).toEqual(['CAFE']);
 });
+
+test('preço sem centavos, como o portal da Bahia mostra', () => {
+  const receipt = parseReceipt(`OLEO SINTETICO 5W-30 1L (Código:
+7829
+)
+Qtde.:1\tUN: UN\tVl. Unit.:\u00a0 67\tVl. Total
+67,00
+ADITIVO (Código: 9) Qtde.:2 UN: UN Vl. Unit.: 1.000 Vl. Total 2.000,00
+Qtd. total de itens:\t2
+Valor a pagar R$:\t2.067,00`);
+
+  expect(receipt.items).toEqual([
+    { name: 'OLEO SINTETICO 5W-30 1L', quantityMilli: 1000, unit: 'un', unitCents: 6700, totalCents: 6700, doubtful: false },
+    { name: 'ADITIVO', quantityMilli: 2000, unit: 'un', unitCents: 100000, totalCents: 200000, doubtful: false },
+  ]);
+  expect(receipt.totalCents).toBe(206700);
+});
