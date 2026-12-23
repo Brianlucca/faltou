@@ -8,7 +8,6 @@ type Props = {
   title: string;
   message?: string;
   onClose: () => void;
-  /** Botões, um embaixo do outro: o texto nunca é cortado. */
   children: ReactNode;
 };
 
