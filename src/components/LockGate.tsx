@@ -13,7 +13,6 @@ type Status = 'loading' | 'locked' | 'open';
 export function LockGate({ children, hold }: { children: ReactNode; hold?: boolean }) {
   const [status, setStatus] = useState<Status>('loading');
   const current = useRef(status);
-  // As telas só montam depois do primeiro desbloqueio: nada abre antes dele.
   const [opened, setOpened] = useState(false);
   const [unprotected, setUnprotected] = useState(false);
 
