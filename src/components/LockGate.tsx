@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, AppState, BackHandler, Modal, View } from 'react-native';
+import { AppState, BackHandler, Modal, View } from 'react-native';
 
 import { shouldLock, startAbsence, type Absence } from '../domain/lock';
 import { isLockEnabled, loadLock, takeExcuse } from '../services/appLock';
+import { Button } from './Button';
+import { Dialog } from './Dialog';
 import { LockedContext } from './LockedContext';
 import { LockScreen } from './LockScreen';
 
@@ -13,6 +15,7 @@ export function LockGate({ children, hold }: { children: ReactNode; hold?: boole
   const current = useRef(status);
   // As telas só montam depois do primeiro desbloqueio: nada abre antes dele.
   const [opened, setOpened] = useState(false);
+  const [unprotected, setUnprotected] = useState(false);
 
   useEffect(() => {
     current.current = status;
@@ -50,10 +53,15 @@ export function LockGate({ children, hold }: { children: ReactNode; hold?: boole
             onUnlock={unlock}
             onUnprotected={() => {
               unlock();
-              Alert.alert('Bloqueio desligado', 'O aparelho está sem digital e sem senha.');
+              setUnprotected(true);
             }}
           />
         </Modal>
+      )}
+      {unprotected && status === 'open' && (
+        <Dialog title="Bloqueio desligado" message="O aparelho está sem digital e sem senha." onClose={() => setUnprotected(false)}>
+          <Button label="Entendi" onPress={() => setUnprotected(false)} />
+        </Dialog>
       )}
     </View>
   );
