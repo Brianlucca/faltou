@@ -2,7 +2,6 @@ import { readData } from './data';
 import { isMonthKey } from './month';
 import type { Data, MonthKey } from './types';
 
-/** `items` e `finished` soltos são o formato antigo, de uma compra por mês. */
 export type RemoteMonth = {
   purchases?: unknown;
   dismissed?: unknown;
@@ -14,7 +13,6 @@ export type RemoteMonth = {
 export type Remote = {
   data: Data;
   months: MonthKey[];
-  /** Partes com algo ilegível: não podem ser regravadas, senão o ilegível se perde. */
   unreadableMonths: Set<MonthKey>;
   unreadableRemoved: boolean;
 };
@@ -31,7 +29,6 @@ function readMonth(month: MonthKey, { purchases, dismissed = [], lastNumber, ite
     ...(finished !== undefined && { finished: { [month]: finished } }),
     dismissed: extras.dismissed,
   });
-  // O formato antigo deixava o documento vazio depois de excluir o mês.
   if (!read.data.purchases[month]?.items.length) {
     delete read.data.purchases[month];
     delete read.data.lastNumber?.[month];
