@@ -1,24 +1,21 @@
 import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
-  GoogleAuthProvider,
   onAuthStateChanged,
   reauthenticateWithCredential,
-  signInWithCredential,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   type Auth,
-  type AuthCredential,
   type User as FirebaseUser,
 } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
 
-import type { Cloud, SignInMethod, SyncResult, User } from '../services/cloud';
+import type { Cloud, SyncResult, User } from '../services/cloud';
 import { authMessage } from './authMessage';
 import { getFirebase } from './client';
 import { CloudError } from './cloudError';
 import { clearDeleting, eraseAccount, isDeleting } from './deletion';
-import { googleIdToken, googleSignOut, hasGoogle } from './google';
 import { syncList } from './listSync';
 import { syncData } from './sync';
 import { withTimeout } from './timeout';
@@ -43,12 +40,8 @@ async function translated<T>(action: () => Promise<T>, fallback?: string): Promi
   }
 }
 
-function toUser({ uid, email, providerData }: FirebaseUser): User {
-  const ids = providerData.map((provider) => provider.providerId);
-  const methods: SignInMethod[] = [];
-  if (ids.includes('password')) methods.push('password');
-  if (ids.includes('google.com')) methods.push('google');
-  return { uid, email, methods };
+function toUser({ uid, email }: FirebaseUser): User {
+  return { uid, email };
 }
 
 async function accountExists(auth: Auth, uid: string): Promise<boolean> {
@@ -73,14 +66,6 @@ async function syncAll(db: Firestore, uid: string): Promise<SyncResult> {
   };
 }
 
-async function proof(user: FirebaseUser, password?: string): Promise<AuthCredential | null> {
-  const { email, methods } = toUser(user);
-  if (methods.includes('password') && email && password) return EmailAuthProvider.credential(email, password);
-  if (!methods.includes('google')) throw new CloudError('Digite a senha para excluir a conta');
-  const token = await googleIdToken();
-  return token ? GoogleAuthProvider.credential(token) : null;
-}
-
 export function firebaseCloud(): Cloud | null {
   const firebase = getFirebase();
   if (!firebase) return null;
@@ -95,31 +80,27 @@ export function firebaseCloud(): Cloud | null {
 
   return {
     onUser: (listener) => onAuthStateChanged(auth, (user) => listener(user && toUser(user))),
-    providers: () => (hasGoogle() ? ['password', 'google'] : ['password']),
     signIn: (email, password) => enter(() => signInWithEmailAndPassword(auth, email.trim(), password)),
     signUp: (email, password) => enter(() => createUserWithEmailAndPassword(auth, email.trim(), password)),
-    signInWithGoogle: async () => {
-      const token = await translated(googleIdToken);
-      if (!token) return false;
-      await enter(() => signInWithCredential(auth, GoogleAuthProvider.credential(token)));
-      return true;
-    },
-    signOut: () =>
+    signOut: () => translated(() => signOut(auth), 'Não consegui sair agora'),
+    resetPassword: (email) =>
       translated(async () => {
-        await googleSignOut();
-        await signOut(auth);
-      }, 'Não consegui sair agora'),
+        auth.languageCode = 'pt-BR';
+        try {
+          await sendPasswordResetEmail(auth, email.trim());
+        } catch (error) {
+          // Não revela se o e-mail tem conta.
+          if ((error as { code?: string }).code !== 'auth/user-not-found') throw error;
+        }
+      }, 'Não consegui enviar o link agora'),
     deleteAccount: (password) =>
       translated(async () => {
         const user = auth.currentUser;
-        if (!user) throw new CloudError('Entre na conta para excluí-la');
-        const credential = await proof(user, password);
-        if (!credential) return false;
+        if (!user?.email) throw new CloudError('Entre na conta para excluí-la');
+        if (!password) throw new CloudError('Digite a senha para excluir a conta');
         // Também garante que há internet antes de apagar qualquer coisa.
-        await reauthenticateWithCredential(user, credential);
+        await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
         await exclusive(() => eraseAccount(db, user));
-        await googleSignOut();
-        return true;
       }, 'Não consegui excluir a conta. Verifique a internet e tente de novo.'),
     deletionPending: async () => {
       const uid = auth.currentUser?.uid;
