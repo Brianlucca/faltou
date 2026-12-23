@@ -1,31 +1,58 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { useData } from '../storage/useData';
 import { useAuth } from './auth';
-import { getCloud } from './cloud';
+import { getCloud, type Cloud } from './cloud';
+import { resetSyncStatus, setSyncStatus } from './syncStatus';
 
 const DELAY_MS = 2000;
+const FAILED = 'Não consegui sincronizar. Tento de novo depois.';
 
-let running: Promise<unknown> = Promise.resolve();
+/** Muda a cada volta do app para a frente. */
+function useResume(): number {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setCount((previous) => previous + 1);
+    });
+    return () => subscription.remove();
+  }, []);
+  return count;
+}
+
+async function run(cloud: Cloud, uid: string, reload: () => Promise<void>): Promise<void> {
+  setSyncStatus({ syncing: true });
+  try {
+    const { changed, failed, skipped } = await cloud.sync(uid);
+    setSyncStatus({
+      deletionPending: skipped === 'deleting',
+      error: failed ? FAILED : null,
+      ...(!failed && !skipped && { lastSuccessAt: Date.now() }),
+    });
+    if (changed) await reload();
+  } catch {
+    // Falha (sem rede) fica para a próxima mudança ou abertura do app.
+    setSyncStatus({ error: FAILED });
+  } finally {
+    setSyncStatus({ syncing: false });
+  }
+}
 
 export function CloudSync() {
   const { user } = useAuth();
   const { data, reload } = useData();
+  const resumed = useResume();
   const uid = user?.uid;
+
+  useEffect(() => resetSyncStatus, [uid]);
 
   useEffect(() => {
     const cloud = getCloud();
     if (!cloud || !uid || !data) return;
-    const timer = setTimeout(() => {
-      // Falha (sem rede) fica para a próxima mudança ou abertura do app.
-      running = running
-        .then(async () => {
-          if (await cloud.sync(uid)) await reload();
-        })
-        .catch(() => undefined);
-    }, DELAY_MS);
+    const timer = setTimeout(() => run(cloud, uid, reload), DELAY_MS);
     return () => clearTimeout(timer);
-  }, [uid, data, reload]);
+  }, [uid, data, reload, resumed]);
 
   return null;
 }
