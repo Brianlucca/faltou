@@ -1,25 +1,36 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 const TOTAL_MS = 1150;
 const FADE_MS = 180;
+// Igual ao imageWidth da splash em app.json, para o carrinho não pular na troca.
+const SIZE = 200;
+const LAYER = { position: 'absolute', width: SIZE, height: SIZE } as const;
 
 function useReveal(delay: number) {
   const value = useSharedValue(0);
   useEffect(() => {
-    value.set(withDelay(delay, withTiming(1, { duration: 250 })));
+    value.set(withDelay(delay, withTiming(1, { duration: 280 })));
   }, [delay, value]);
   return value;
 }
 
+function useFall(delay: number) {
+  const value = useReveal(delay);
+  return useAnimatedStyle(() => ({
+    opacity: Math.min(1, value.get() * 4),
+    transform: [{ translateY: -70 + 162 * value.get() * value.get() }, { rotate: `${20 * value.get()}deg` }],
+  }));
+}
+
 export function Opening({ onDone }: { onDone: () => void }) {
-  const first = useReveal(100);
-  const second = useReveal(260);
-  const missing = useReveal(460);
-  const name = useReveal(560);
+  const firstStyle = useFall(60);
+  const secondStyle = useFall(220);
+  const missing = useReveal(480);
+  const name = useReveal(600);
   const screen = useSharedValue(1);
 
   useEffect(() => {
@@ -32,18 +43,15 @@ export function Opening({ onDone }: { onDone: () => void }) {
   }, [onDone]);
 
   const screenStyle = useAnimatedStyle(() => ({ opacity: screen.get() }));
-  const firstStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: first.get() }] }));
-  const secondStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: second.get() }] }));
   const missingStyle = useAnimatedStyle(() => ({
     opacity: missing.get(),
-    transform: [{ scale: 1.3 - 0.3 * missing.get() }],
+    transform: [{ translateY: -36 * (1 - missing.get()) }],
   }));
   const nameStyle = useAnimatedStyle(() => ({ opacity: name.get() }));
 
   return (
     <Animated.View
       accessibilityViewIsModal
-      onLayout={() => SplashScreen.hideAsync()}
       style={[{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, screenStyle]}>
       <StatusBar style="light" />
       <Pressable
@@ -51,24 +59,27 @@ export function Opening({ onDone }: { onDone: () => void }) {
         accessibilityLabel="Faltou. Pular abertura"
         onPress={onDone}
         className="flex-1 items-center justify-center bg-brand">
-        {/* Mesmas medidas de docs/design/logo.svg, na escala da splash */}
-        <View style={{ width: 132, height: 117 }}>
-          <View
-            className="flex-1 bg-tag"
-            style={{ borderTopLeftRadius: 10, borderBottomLeftRadius: 10, borderTopRightRadius: 28, borderBottomRightRadius: 28 }}
+        <View style={{ width: SIZE, height: SIZE }}>
+          {/* Os itens caem atrás do carrinho e somem dentro do cesto. */}
+          <Animated.View style={[{ position: 'absolute', left: 74, top: 0 }, firstStyle]}>
+            <View className="h-7 w-7 rounded-tag bg-on-brand" />
+          </Animated.View>
+          <Animated.View style={[{ position: 'absolute', left: 116, top: 0 }, secondStyle]}>
+            <View className="h-7 w-7 rounded-tag bg-on-brand" />
+          </Animated.View>
+          <Image
+            source={require('../../assets/images/splash-icon.png')}
+            fadeDuration={0}
+            onLoadEnd={() => SplashScreen.hideAsync()}
+            style={LAYER}
           />
-          <View className="absolute h-4 w-4 rounded-full bg-brand" style={{ left: 9, top: 50.5 }} />
-          <Animated.View style={[{ position: 'absolute', left: 33, top: 18.5, transformOrigin: 'left' }, firstStyle]}>
-            <View className="rounded-tag bg-brand" style={{ width: 83, height: 18 }} />
-          </Animated.View>
-          <Animated.View style={[{ position: 'absolute', left: 33, top: 50, transformOrigin: 'left' }, secondStyle]}>
-            <View className="rounded-tag bg-brand" style={{ width: 63, height: 18 }} />
-          </Animated.View>
-          <Animated.View style={[{ position: 'absolute', left: 33, top: 81 }, missingStyle]}>
-            <View className="rounded-tag border-dashed border-brand-missing" style={{ width: 83, height: 18, borderWidth: 4 }} />
-          </Animated.View>
+          <Animated.Image
+            source={require('../../assets/images/splash-slot.png')}
+            fadeDuration={0}
+            style={[LAYER, missingStyle]}
+          />
         </View>
-        <Animated.View style={[{ position: 'absolute', top: '50%', marginTop: 80 }, nameStyle]}>
+        <Animated.View style={[{ position: 'absolute', top: '50%', marginTop: 92 }, nameStyle]}>
           <Text maxFontSizeMultiplier={1.4} className="text-title font-extrabold text-on-brand">
             Faltou
           </Text>
