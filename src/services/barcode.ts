@@ -38,7 +38,6 @@ function toName(value: unknown): string | null {
   return typeof value === 'string' ? value.trim() || null : null;
 }
 
-/** `undefined` quando a API própria não está disponível: cabe consultar a base pública. */
 async function fetchFromApi(code: string): Promise<string | null | undefined> {
   const base = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '');
   if (!base) return undefined;
