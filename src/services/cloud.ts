@@ -18,7 +18,7 @@ export type Cloud = {
   deletionPending: () => Promise<boolean>;
   idToken: () => Promise<string | null>;
   watch: (uid: string, onChange: () => void) => () => void;
-  sync: (uid: string) => Promise<SyncResult>;
+  sync: (uid: string, onTransfer?: () => void) => Promise<SyncResult>;
 };
 
 export function getCloud(): Cloud | null {
