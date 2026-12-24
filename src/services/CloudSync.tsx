@@ -21,9 +21,8 @@ function useResume(): number {
 }
 
 export async function runSync(cloud: Cloud, uid: string, reload: () => Promise<void>): Promise<void> {
-  setSyncStatus({ syncing: true });
   try {
-    const { changed, failed, skipped } = await cloud.sync(uid);
+    const { changed, failed, skipped } = await cloud.sync(uid, () => setSyncStatus({ syncing: true }));
     setSyncStatus({
       deletionPending: skipped === 'deleting',
       error: failed ? FAILED : null,

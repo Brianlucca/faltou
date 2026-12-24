@@ -32,7 +32,7 @@ export function PriceTag({ caption, cents, detail, onPress, hint }: Props) {
         className="min-h-touch flex-row items-center rounded-l-tag rounded-r-card bg-tag py-2.5 pl-10 pr-4 active:opacity-80">
         <View className="absolute left-3.5 h-3 w-3 rounded-full bg-bg" />
         <View className="flex-1">
-          <Text className="text-caption text-on-tag">{caption}</Text>
+          <Text className="text-item font-extrabold text-on-tag">{caption}</Text>
           <Text
             adjustsFontSizeToFit
             numberOfLines={1}

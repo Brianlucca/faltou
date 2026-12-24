@@ -86,7 +86,7 @@ function LabelCamera({ tabs, onRead, onType, onClose }: Props) {
         footer={
           <>
             {failed && (
-              <AlertBox title="Não consegui ler a foto" message="Na primeira vez o leitor precisa de internet. Tente de novo ou digite." />
+              <AlertBox title="Não consegui ler a foto" message="Tente de novo ou digite." />
             )}
             <Button label="Digitar" icon="plus" variant="camera" onPress={onType} />
           </>
