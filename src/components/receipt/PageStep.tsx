@@ -33,11 +33,19 @@ export function PageStep({ url, onReceipt, onPaste, onType, onBack }: Props) {
   const [attempt, setAttempt] = useState(0);
   const colors = useColors();
 
+  const dropCache = () => web.current?.clearCache?.(true);
+  const leave = () => {
+    dropCache();
+    onBack();
+  };
+
   const read = ({ nativeEvent }: WebViewMessageEvent) => {
     if (!parseQr(nativeEvent.url)) return setNotFound(true);
     const receipt = readReceipt(nativeEvent.data);
     setNotFound(!receipt.items.length);
-    if (receipt.items.length) onReceipt(receipt);
+    if (!receipt.items.length) return;
+    dropCache();
+    onReceipt(receipt);
   };
 
   const allow = ({ url: next, isTopFrame }: { url: string; isTopFrame?: boolean }) => {
@@ -63,7 +71,7 @@ export function PageStep({ url, onReceipt, onPaste, onType, onBack }: Props) {
   return (
     <Screen
       solidFooter
-      header={<Header title="Página da SEFAZ" subtitle="aberta dentro do app" onBack={onBack} />}
+      header={<Header title="Página da SEFAZ" subtitle="aberta dentro do app" onBack={leave} />}
       footer={
         <>
           {warning && !failure && <AlertBox title="Parte da página não abriu" message={warning} />}
