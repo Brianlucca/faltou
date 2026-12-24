@@ -11,13 +11,13 @@ No mercado é fácil perder a conta do total e, já em casa, descobrir que o caf
 <table>
   <tr>
     <td align="center"><img src="docs/prints/inicio.png" width="240" alt="Tela inicial com o total do mês e as compras por mês"><br><sub>Meses e compras</sub></td>
-    <td align="center"><img src="docs/prints/compra.png" width="240" alt="Compra aberta com a lista de itens e o total"><br><sub>Compra em andamento</sub></td>
+    <td align="center"><img src="docs/prints/compra.png" width="240" alt="Compra aberta com o que falta na lista, o botão Cupom, os itens e o total"><br><sub>Compra em andamento</sub></td>
     <td align="center"><img src="docs/prints/adicionar.png" width="240" alt="Folha para adicionar um item com quantidade e preço"><br><sub>Adicionar item</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/prints/faltou.png" width="240" alt="Itens do costume que ainda não entraram no mês"><br><sub>O que faltou</sub></td>
     <td align="center"><img src="docs/prints/comparar.png" width="240" alt="Comparação entre os totais e itens de dois meses"><br><sub>Comparar meses</sub></td>
-    <td align="center"><img src="docs/prints/configuracoes.png" width="240" alt="Configurações de conta e bloqueio por digital"><br><sub>Configurações</sub></td>
+    <td align="center"><img src="docs/prints/configuracoes.png" width="240" alt="Configurações com tema, paletas de cores e conta"><br><sub>Configurações</sub></td>
   </tr>
 </table>
 
