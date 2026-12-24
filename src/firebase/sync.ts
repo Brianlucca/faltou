@@ -23,6 +23,8 @@ const ATTEMPTS = 3;
 
 type Write = { reference: DocumentReference; month: string | null; next: object; seen: unknown };
 
+export type Transfer = () => void;
+
 class StaleError extends Error {}
 
 async function fetchCopy(db: Firestore, uid: string): Promise<CloudCopy> {
@@ -73,8 +75,9 @@ function plan(db: Firestore, uid: string, data: Data, copy: CloudCopy): Write[] 
   return writes.filter((write) => !same(write.next, write.seen));
 }
 
-async function push(db: Firestore, uid: string, writes: Write[]): Promise<void> {
+async function push(db: Firestore, uid: string, writes: Write[], onTransfer: Transfer): Promise<void> {
   if (!writes.length) return;
+  onTransfer();
   await withTimeout(
     runTransaction(db, async (transaction) => {
       let stale = false;
@@ -108,7 +111,7 @@ function agreed(merged: Data, { data, unreadableMonths, unreadableRemoved }: Rem
   return { ...merged, purchases, dismissed, ...(unreadableRemoved && { removed: data.removed ?? [] }) };
 }
 
-async function exchange(db: Firestore, uid: string): Promise<{ changed: boolean; stale: boolean }> {
+async function exchange(db: Firestore, uid: string, onTransfer: Transfer): Promise<{ changed: boolean; stale: boolean }> {
   const copy = (await liveCopy(uid)) ?? (await fetchCopy(db, uid));
   const remote = read(copy);
   const base = await readBase(uid);
@@ -118,11 +121,12 @@ async function exchange(db: Firestore, uid: string): Promise<{ changed: boolean;
     const mine = base ? rebase(local, base, remote.data, remote.months) : local;
     const next = mergeData(mine, remote.data);
     changed = !same(next, local);
+    if (changed) onTransfer();
     return next;
   });
   await saveBase(uid, remote.data);
   try {
-    await push(db, uid, plan(db, uid, merged, copy));
+    await push(db, uid, plan(db, uid, merged, copy), onTransfer);
   } catch (error) {
     if (error instanceof StaleError) return { changed, stale: true };
     throw error;
@@ -131,10 +135,10 @@ async function exchange(db: Firestore, uid: string): Promise<{ changed: boolean;
   return { changed, stale: false };
 }
 
-export async function syncData(db: Firestore, uid: string): Promise<boolean> {
+export async function syncData(db: Firestore, uid: string, onTransfer: Transfer = () => undefined): Promise<boolean> {
   let changed = false;
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
-    const result = await exchange(db, uid);
+    const result = await exchange(db, uid, onTransfer);
     changed ||= result.changed;
     if (!result.stale) return changed;
   }
