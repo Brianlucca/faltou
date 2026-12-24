@@ -1,14 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { Label } from '../domain/parseLabel';
+import { loadScanMode, saveScanMode, type ScanMode } from '../storage/scanMode';
 import { BarcodeLookup } from './BarcodeLookup';
 import { LabelScanner } from './LabelScanner';
 import { canReadText } from './ocr';
 
-type Mode = 'label' | 'barcode';
-
-const MODES: { value: Mode; label: string }[] = [
+const MODES: { value: ScanMode; label: string }[] = [
   { value: 'label', label: 'Etiqueta' },
   { value: 'barcode', label: 'Código de barras' },
 ];
@@ -21,7 +20,8 @@ type Props = {
 };
 
 export function AisleCamera({ onLabel, onBarcode, onType, onClose }: Props) {
-  const [mode, setMode] = useState<Mode>(canReadText ? 'label' : 'barcode');
+  const [mode, setMode] = useLastScanMode();
+  if (!mode) return <View className="flex-1 bg-[#101312]" />;
   const tabs = <Modes value={mode} onChange={setMode} />;
 
   if (mode === 'barcode') {
@@ -32,7 +32,22 @@ export function AisleCamera({ onLabel, onBarcode, onType, onClose }: Props) {
   );
 }
 
-function Modes({ value, onChange }: { value: Mode; onChange: (mode: Mode) => void }) {
+function useLastScanMode() {
+  const [mode, setMode] = useState<ScanMode | null>(null);
+
+  useEffect(() => {
+    loadScanMode(canReadText ? 'label' : 'barcode').then(setMode);
+  }, []);
+
+  const change = (next: ScanMode) => {
+    setMode(next);
+    saveScanMode(next);
+  };
+
+  return [mode, change] as const;
+}
+
+function Modes({ value, onChange }: { value: ScanMode; onChange: (mode: ScanMode) => void }) {
   return (
     <View accessibilityRole="tablist" className="mx-4 mt-1 flex-row rounded-control bg-[#2a302d] p-1">
       {MODES.map((mode) => {
