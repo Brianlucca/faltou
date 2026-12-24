@@ -51,6 +51,13 @@ Segue o tema do aparelho.
 
 <sub>A leitura de etiqueta e de cupom pode errar: confira os valores antes de confirmar.</sub>
 
+## O que o app envia
+
+Quando há uma API configurada (`EXPO_PUBLIC_API_URL`), o app avisa no máximo uma vez por dia que está em uso, para
+contar quantas instalações existem. Vão só dois dados: um identificador aleatório criado no aparelho e a versão do app.
+Nada de nome, e-mail, conta, compras ou localização. Sem internet nada é enviado e o app funciona igual; a próxima
+abertura tenta de novo.
+
 ## Feito com
 
 React Native, Expo, TypeScript, NativeWind e Firebase (opcional).
