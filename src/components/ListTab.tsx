@@ -19,6 +19,7 @@ import { Screen } from './Screen';
 import { SwipeRow } from './SwipeRow';
 import { useColors } from './theme';
 import { Toast } from './Toast';
+import { UpdateNotice } from './UpdateNotice';
 import { useRefresh } from './useRefresh';
 import { useUndo } from './useUndo';
 
@@ -107,6 +108,7 @@ export function ListTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => 
           </View>
         </>
       }>
+      <UpdateNotice className="mx-4 mb-2" />
       {entries.length === 0 ? (
         <EmptyState
           icon="edit-3"

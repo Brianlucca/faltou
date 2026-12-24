@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as IntentLauncher from 'expo-intent-launcher';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 
 import { fromGithub, hasRelease, percent, readUpdate, releaseUrl, type Update } from '../domain/version';
@@ -14,17 +14,24 @@ export type Install =
   | { status: 'downloading'; percent: number | null };
 
 const TIMEOUT_MS = 60_000;
+export const RECHECK_MS = 5 * 60_000;
 const LATEST_RELEASE = 'https://api.github.com/repos/Brianlucca/faltou/releases/latest';
 const APK_TYPE = 'application/vnd.android.package-archive';
 const GRANT_READ = 1;
 
 let install: Install = { status: 'idle' };
 let apk: { version: string; file: File } | null = null;
+let found: Update | null = null;
+let checkedAt: number | null = null;
 const listeners = new Set<() => void>();
+
+function notify(): void {
+  listeners.forEach((listener) => listener());
+}
 
 function publish(next: Install): void {
   install = next;
-  listeners.forEach((listener) => listener());
+  notify();
 }
 
 function subscribe(listener: () => void): () => void {
@@ -74,21 +81,30 @@ function clearDownloads(): void {
   }
 }
 
-export async function checkForUpdate(): Promise<Update | null> {
+export function currentUpdate(): Update | null {
+  return found;
+}
+
+export async function refreshUpdate(now = Date.now()): Promise<void> {
   const version = Constants.expoConfig?.version;
-  if (!version) return null;
+  if (!version || (checkedAt !== null && now - checkedAt < RECHECK_MS)) return;
+  checkedAt = now;
   const release = await latestRelease();
-  const update = readUpdate(release, version);
-  if (release && !update && install.status !== 'downloading') clearDownloads();
-  return update;
+  if (!release) return;
+  found = readUpdate(release, version);
+  if (!found && install.status !== 'downloading') clearDownloads();
+  notify();
 }
 
 export function useUpdate(): Update | null {
-  const [update, setUpdate] = useState<Update | null>(null);
   useEffect(() => {
-    checkForUpdate().then(setUpdate);
+    refreshUpdate();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshUpdate();
+    });
+    return () => subscription.remove();
   }, []);
-  return update;
+  return useSyncExternalStore(subscribe, currentUpdate);
 }
 
 export async function openInBrowser(update: Update): Promise<void> {
