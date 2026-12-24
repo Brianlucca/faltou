@@ -74,7 +74,8 @@ test('monta a lista de costume sem duplicar nem desmarcar', () => {
 
 test('texto para compartilhar', () => {
   expect(listText(emptyData())).toBeNull();
-  expect(listText(addEntry(emptyData(), 'Café', 1))).toBe('Lista de compras\n- Café');
+  expect(listText(addEntry(emptyData(), 'Café', 1))).toBe('Lista de compras (1 item)\n\n- Café');
+  expect(listText(addEntry(addEntry(emptyData(), 'Café', 1), 'Sal', 2))).toBe('Lista de compras (2 itens)\n\n- Café\n- Sal');
   const { data, id } = shopping();
   expect(purchaseText(setPaid(data, id, 550).purchases[id]!)).toBe(
     'Compra 1 de agosto de 2026\n- Café (1 un): R$ 5,00\n\nTotal: R$ 5,00\nPago no caixa: R$ 5,50',

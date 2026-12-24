@@ -8,17 +8,21 @@ import {
   createPurchase,
   dismissMissing,
   emptyData,
+  finishPurchase,
   hidePurchase,
   monthItems,
   purchasesOf,
   removeItem,
   removePurchase,
+  setBudget,
   showHidden,
   unhidePurchase,
   updateItem,
 } from '../domain/data';
+import { addEntry } from '../domain/list';
 import type { Data } from '../domain/types';
 import { loadData, STORAGE_KEY, updateData } from '../storage/repository';
+import { syncList } from './listSync';
 import { watchCloud } from './live';
 import { syncData } from './sync';
 
@@ -181,4 +185,42 @@ test('compra escondida aqui e excluída da nuvem em outro celular sai da nuvem',
   await sync(second);
   expect((await sync(first)).hidden).toEqual([]);
   expect(JSON.parse(mockServer.get('users/u1/months/2026-08')!).purchases).toEqual({});
+});
+
+test('avisa só quando envia ou recebe, nunca na conferência', async () => {
+  const { first, second, id, coffee } = await pair();
+  const onTransfer = jest.fn();
+  const run = (phone: Phone) => on(phone, () => syncData(db, 'u1', onTransfer));
+  const stop = watchCloud(db, 'u1', () => undefined);
+  await run(first);
+  onTransfer.mockClear();
+  await run(first);
+  await run(first);
+  expect(onTransfer).not.toHaveBeenCalled();
+  await change(first, (data) => updateItem(data, id, { ...coffee, unitCents: 800 }));
+  await run(first);
+  expect(onTransfer).toHaveBeenCalled();
+  stop();
+  onTransfer.mockClear();
+  await run(second);
+  expect(onTransfer).toHaveBeenCalled();
+  onTransfer.mockClear();
+  await run(second);
+  expect(onTransfer).not.toHaveBeenCalled();
+});
+
+test('não há laço: depois de assentar, nada muda nem é gravado de novo', async () => {
+  const { first, second, id, coffee } = await pair();
+  await change(first, (data) => addEntry(dismissMissing(removeItem(data, id, coffee.id), '2026-08', 'leite'), 'Arroz'));
+  await change(second, (data) => addPurchase(finishPurchase(setBudget(data, id, 5000), id), createPurchase('2026-08', 9)));
+  const full = (phone: Phone) =>
+    on(phone, async () => [await syncData(db, 'u1'), await syncList(db, 'u1')]);
+  for (const phone of [first, second, first, second]) await full(phone);
+  const writes = mockCount.writes;
+  const results: boolean[] = [];
+  for (const phone of [first, second, first, second]) {
+    await on(phone, async () => results.push(await syncData(db, 'u1'), await syncList(db, 'u1')));
+  }
+  expect(results).not.toContain(true);
+  expect(mockCount.writes).toBe(writes);
 });

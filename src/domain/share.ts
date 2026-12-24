@@ -7,7 +7,8 @@ import type { Data, Item, Purchase } from './types';
 export function listText(data: Data): string | null {
   const pending = listEntries(data).filter((entry) => !entry.done);
   if (!pending.length) return null;
-  return ['Lista de compras', ...pending.map((entry) => `- ${entry.name}`)].join('\n');
+  const count = `${pending.length} ${pending.length === 1 ? 'item' : 'itens'}`;
+  return [`Lista de compras (${count})`, '', ...pending.map((entry) => `- ${entry.name}`)].join('\n');
 }
 
 function itemLine(item: Item): string {

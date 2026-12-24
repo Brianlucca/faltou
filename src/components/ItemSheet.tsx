@@ -8,13 +8,13 @@ import { Button } from './Button';
 import { Chip } from './Chip';
 import { Field } from './Field';
 import { priceUnit } from './format';
-import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { MoneyField } from './MoneyField';
 import { PriceChoices } from './PriceChoices';
 import { PriceTrend } from './PriceTrend';
 import { QuantityStepper } from './QuantityStepper';
 import { Sheet } from './Sheet';
+import { SideAction } from './SideAction';
 import { lastPrice, suggest } from './suggestions';
 import { Toast } from './Toast';
 import { useItemDraft } from './useItemDraft';
@@ -130,14 +130,7 @@ export function ItemSheet({ mode, data, onSave, onClose, initial, keepOpen, ...p
             returnKeyType="done"
         />
         {props.onCamera && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Ler etiqueta ou código de barras com a câmera"
-            onPress={props.onCamera}
-            className="min-w-[76px] items-center justify-center gap-0.5 px-2 rounded-control border-[1.5px] border-primary">
-            <Icon name="camera" tone="primary" />
-            <Text className="text-caption font-bold text-primary">Câmera</Text>
-          </Pressable>
+          <SideAction icon="camera" label="Câmera" accessibilityLabel="Ler etiqueta ou código de barras com a câmera" onPress={props.onCamera} />
         )}
       </View>
       {error === 'name' && !draft.name.trim() && <Text className="text-caption text-missing">Escreva o nome do item</Text>}

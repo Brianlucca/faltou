@@ -17,13 +17,14 @@ const READ_PAGE = 'window.ReactNativeWebView.postMessage(document.body.innerText
 
 type Props = {
   url: string;
+  kept: boolean;
   onReceipt: (receipt: Receipt) => void;
   onPaste: () => void;
   onType: () => void;
   onBack: () => void;
 };
 
-export function PageStep({ url, onReceipt, onPaste, onType, onBack }: Props) {
+export function PageStep({ url, kept, onReceipt, onPaste, onType, onBack }: Props) {
   const web = useRef<WebView<object>>(null);
   const [notFound, setNotFound] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -77,7 +78,7 @@ export function PageStep({ url, onReceipt, onPaste, onType, onBack }: Props) {
           {warning && !failure && <AlertBox title="Parte da página não abriu" message={warning} />}
           {failure ? (
             <>
-              <AlertBox title="A página da SEFAZ não abriu" message={failure} />
+              <AlertBox title="A página da SEFAZ não abriu" message={kept ? `${failure} Guardei o link do cupom.` : failure} />
               <Button label="Tentar de novo" onPress={retry} />
               <Button label="Abrir no navegador" variant="ghost" onPress={() => openOutside(url)} />
             </>

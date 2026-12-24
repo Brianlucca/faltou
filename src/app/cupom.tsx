@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, View } from 'react-native';
 
@@ -11,6 +11,7 @@ import { useMonthParam } from '../components/useMonthParam';
 import { usePurchaseParam } from '../components/usePurchaseParam';
 import type { Receipt } from '../domain/parseReceipt';
 import type { Data, MonthKey, Purchase } from '../domain/types';
+import { clearPending, loadPending, savePending } from '../storage/pendingReceipt';
 
 type Step =
   | { name: 'scan' }
@@ -25,11 +26,29 @@ export default function ReceiptRoute() {
 function ReceiptTarget({ data }: { data: Data }) {
   const asked = useMonthParam();
   const purchase = usePurchaseParam(data);
-  return <ReceiptFlow data={data} month={purchase?.month ?? asked} purchase={purchase} />;
+  const { retomar } = useLocalSearchParams<{ retomar?: string }>();
+  const resumed = useResumedLink(retomar ? purchase?.id : undefined);
+  if (resumed === undefined) return null;
+  return <ReceiptFlow data={data} month={purchase?.month ?? asked} purchase={purchase} resumed={resumed} />;
 }
 
-function ReceiptFlow({ data, month, purchase }: { data: Data; month: MonthKey; purchase?: Purchase }) {
-  const [steps, setSteps] = useState<Step[]>([{ name: 'scan' }]);
+function useResumedLink(purchaseId?: string): string | null | undefined {
+  const [url, setUrl] = useState<string | null | undefined>(purchaseId ? undefined : null);
+  useEffect(() => {
+    if (!purchaseId) return;
+    loadPending(purchaseId)
+      .then(setUrl)
+      .catch(() => setUrl(null));
+  }, [purchaseId]);
+  return url;
+}
+
+type FlowProps = { data: Data; month: MonthKey; purchase?: Purchase; resumed: string | null };
+
+function ReceiptFlow({ data, month, purchase, resumed }: FlowProps) {
+  const [steps, setSteps] = useState<Step[]>(() =>
+    resumed ? [{ name: 'scan' }, { name: 'page', url: resumed }] : [{ name: 'scan' }],
+  );
   const [pasted, setPasted] = useState('');
   const [draft, setDraft] = useState<ReviewDraft>({ rows: [], month, purchaseId: null });
   const reviewed = useRef('');
@@ -55,12 +74,21 @@ function ReceiptFlow({ data, month, purchase }: { data: Data; month: MonthKey; p
     open({ name: 'review', receipt });
   };
 
+  const openLink = (url: string) => {
+    if (purchase) savePending(purchase.id, url).catch(() => undefined);
+    open({ name: 'page', url });
+  };
+  const finish = async (saved: string) => {
+    if (purchase) await clearPending(purchase.id).catch(() => undefined);
+    router.dismissTo(`/compra?id=${saved}`);
+  };
+
   const render = (step: Step): ReactNode => {
     switch (step.name) {
       case 'scan':
         return (
           <ScanStep
-            onLink={(url) => open({ name: 'page', url })}
+            onLink={openLink}
             onPaste={() => open({ name: 'paste' })}
             onType={type}
             onClose={back}
@@ -68,7 +96,14 @@ function ReceiptFlow({ data, month, purchase }: { data: Data; month: MonthKey; p
         );
       case 'page':
         return (
-          <PageStep url={step.url} onReceipt={review} onPaste={() => open({ name: 'paste', url: step.url })} onType={type} onBack={back} />
+          <PageStep
+            url={step.url}
+            kept={!!purchase}
+            onReceipt={review}
+            onPaste={() => open({ name: 'paste', url: step.url })}
+            onType={type}
+            onBack={back}
+          />
         );
       case 'paste':
         return <PasteStep url={step.url} text={pasted} onText={setPasted} onReceipt={review} onType={type} onBack={back} />;
@@ -81,7 +116,7 @@ function ReceiptFlow({ data, month, purchase }: { data: Data; month: MonthKey; p
             purchaseId={purchase?.id}
             draft={draft}
             onDraft={setDraft}
-            onSaved={(saved) => router.dismissTo(`/compra?id=${saved}`)}
+            onSaved={finish}
             onBack={back}
           />
         );
