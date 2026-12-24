@@ -103,7 +103,7 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
             <View className="flex-row gap-1">
               {!finished && (
                 <SideAction
-                  icon="file-text"
+                  icon="maximize"
                   label="Cupom"
                   accessibilityLabel="Ler QR do cupom fiscal"
                   onPress={openReceipt}
@@ -169,7 +169,7 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
           title="Carrinho vazio"
           message="Adicione item por item, ou leia o QR do cupom depois de pagar."
           refreshControl={refresh}>
-          {!finished && <Button label="Ler QR do cupom" icon="file-text" variant="ghost" className="self-stretch" onPress={openReceipt} />}
+          {!finished && <Button label="Ler QR do cupom" icon="maximize" variant="ghost" className="self-stretch" onPress={openReceipt} />}
         </EmptyState>
       ) : (
         <ScrollView refreshControl={refresh} contentContainerClassName="px-4 pb-2">
