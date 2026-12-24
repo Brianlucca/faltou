@@ -2,16 +2,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, View } from 'react-native';
 
-import { DataGate } from '../components/DataGate';
-import { PageStep } from '../components/receipt/PageStep';
-import { PasteStep } from '../components/receipt/PasteStep';
-import { newReview, ReviewStep, type ReviewDraft } from '../components/receipt/ReviewStep';
-import { ScanStep } from '../components/receipt/ScanStep';
-import { useMonthParam } from '../components/useMonthParam';
-import { usePurchaseParam } from '../components/usePurchaseParam';
-import type { Receipt } from '../domain/parseReceipt';
-import type { Data, MonthKey, Purchase } from '../domain/types';
-import { clearPending, loadPending, savePending } from '../storage/pendingReceipt';
+import { DataGate } from '@/shared/ui/DataGate';
+import { PageStep } from '@/features/receipt/PageStep';
+import { PasteStep } from '@/features/receipt/PasteStep';
+import { newReview, ReviewStep, type ReviewDraft } from '@/features/receipt/ReviewStep';
+import { ScanStep } from '@/features/receipt/ScanStep';
+import { useMonthParam } from '@/shared/hooks/useMonthParam';
+import { usePurchaseParam } from '@/features/purchase/usePurchaseParam';
+import type { Receipt } from '@/domain/parseReceipt';
+import type { Data, MonthKey, Purchase } from '@/domain/types';
+import { clearPending, loadPending, savePending } from '@/storage/pendingReceipt';
 
 type Step =
   | { name: 'scan' }

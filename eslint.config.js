@@ -5,7 +5,7 @@ module.exports = defineConfig([
   expoConfig,
   { ignores: ['dist/*', '.expo/*'] },
   {
-    files: ['src/app/**', 'src/components/**'],
+    files: ['src/app/**', 'src/features/**', 'src/shared/**'],
     rules: {
       'no-restricted-imports': [
         'error',
