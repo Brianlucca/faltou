@@ -17,15 +17,20 @@ import { Icon } from '../components/Icon';
 import { IconButton } from '../components/IconButton';
 import { ItemRow } from '../components/ItemRow';
 import { MonthSheets, type SheetState } from '../components/MonthSheets';
+import { PendingList } from '../components/PendingList';
+import { PendingReceipt } from '../components/PendingReceipt';
 import { PriceTag } from '../components/PriceTag';
 import { PurchaseOptions } from '../components/PurchaseOptions';
 import { Screen } from '../components/Screen';
+import { SideAction } from '../components/SideAction';
 import { SwipeRow } from '../components/SwipeRow';
 import { Toast } from '../components/Toast';
 import { useItemActions } from '../components/useItemActions';
+import { usePendingReceipt } from '../components/usePendingReceipt';
 import { usePurchaseParam } from '../components/usePurchaseParam';
 import { useRefresh } from '../components/useRefresh';
 import { isFinished, purchaseName, setBudget } from '../domain/data';
+import { listEntries } from '../domain/list';
 import { findMissing } from '../domain/missing';
 import { totalCents, unpricedCount } from '../domain/money';
 import { monthKeyOf } from '../domain/month';
@@ -69,6 +74,9 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
   const focused = useIsFocused();
   const missing = finished || month !== monthKeyOf(new Date()) ? [] : findMissing(data, month).items;
   const due = missing.length > 0 && items.length >= nudgeAt(data, month);
+  const shoppingNow = !finished && month === monthKeyOf(new Date());
+  const pending = shoppingNow ? listEntries(data).filter((entry) => !entry.done) : [];
+  const receipt = usePendingReceipt(id);
   const warning = focused && due && !sheet && !options && !budgeting && !warned.has(id);
   const dismissWarning = () => {
     warned.add(id);
@@ -93,7 +101,15 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
           onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           right={
             <View className="flex-row gap-1">
-              {!finished && <IconButton name="maximize" label="Ler QR do cupom fiscal" onPress={openReceipt} />}
+              {!finished && (
+                <SideAction
+                  icon="file-text"
+                  label="Cupom"
+                  accessibilityLabel="Ler QR do cupom fiscal"
+                  onPress={openReceipt}
+                  className="min-w-touch"
+                />
+              )}
               <IconButton name="more-horizontal" label="Opções da compra" onPress={() => setOptions(true)} />
             </View>
           }
@@ -101,7 +117,10 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
       }
       footer={
         finished ? (
-          <FinishedFooter purchase={purchase} />
+          <>
+            <Toast notice={swapUndo} />
+            <FinishedFooter purchase={purchase} />
+          </>
         ) : (
           <>
             {!sheet && <Toast notice={actions.notice ?? swapUndo} />}
@@ -114,14 +133,12 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
             />
             <View className="flex-row gap-2.5">
               <Button label="Adicionar item" icon="plus" className="flex-1" onPress={() => changeSheet({ kind: 'add' })} />
-              <Pressable
-                accessibilityRole="button"
+              <SideAction
+                icon="camera"
+                label="Câmera"
                 accessibilityLabel="Ler etiqueta ou código de barras com a câmera"
                 onPress={() => changeSheet({ kind: 'scan' })}
-                className="min-w-[76px] items-center justify-center gap-0.5 px-2 rounded-control border-[1.5px] border-primary">
-                <Icon name="camera" tone="primary" />
-                <Text className="text-caption font-bold text-primary">Câmera</Text>
-              </Pressable>
+              />
             </View>
             <Button
               label="Finalizar compra"
@@ -138,13 +155,21 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
           <MissingBanner data={data} month={month} id={id} finished={false} />
         </View>
       )}
+      {receipt.url && (
+        <PendingReceipt
+          finished={finished}
+          onImport={() => router.push(`/cupom?id=${id}&retomar=1`)}
+          onDiscard={receipt.discard}
+        />
+      )}
+      <PendingList entries={pending} onPick={(name) => changeSheet({ kind: 'add', name })} />
       {items.length === 0 ? (
         <EmptyState
           icon="shopping-cart"
           title="Carrinho vazio"
           message="Adicione item por item, ou leia o QR do cupom depois de pagar."
           refreshControl={refresh}>
-          {!finished && <Button label="Ler QR do cupom" icon="maximize" variant="ghost" className="self-stretch" onPress={openReceipt} />}
+          {!finished && <Button label="Ler QR do cupom" icon="file-text" variant="ghost" className="self-stretch" onPress={openReceipt} />}
         </EmptyState>
       ) : (
         <ScrollView refreshControl={refresh} contentContainerClassName="px-4 pb-2">
