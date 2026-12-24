@@ -95,6 +95,7 @@ export function PageStep({ url, onReceipt, onPaste, onType, onBack }: Props) {
           ref={web}
           source={{ uri: address }}
           originWhitelist={['*']}
+          cacheEnabled={false}
           onShouldStartLoadWithRequest={allow}
           setSupportMultipleWindows={false}
           onMessage={read}

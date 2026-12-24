@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { LockGate } from '../components/LockGate';
+import { clearOldPhotos } from '../components/ocr';
 import { Opening } from '../components/Opening';
 import { cssVariables } from '../components/palettes';
 import { paintSystemBackground } from '../components/systemBackground';
@@ -26,6 +27,7 @@ export default function RootLayout() {
   useEffect(() => {
     loadThemeMode();
     loadTutorial();
+    clearOldPhotos();
   }, []);
   useEffect(() => {
     paintSystemBackground(colors.bg);
