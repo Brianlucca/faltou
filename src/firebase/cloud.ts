@@ -58,8 +58,8 @@ async function accountExists(auth: Auth, uid: string): Promise<boolean> {
   }
 }
 
-async function syncAll(db: Firestore, uid: string): Promise<SyncResult> {
-  const results = await Promise.allSettled([syncData(db, uid), syncList(db, uid)]);
+async function syncAll(db: Firestore, uid: string, onTransfer?: () => void): Promise<SyncResult> {
+  const results = await Promise.allSettled([syncData(db, uid, onTransfer), syncList(db, uid, onTransfer)]);
   return {
     changed: results.some((result) => result.status === 'fulfilled' && result.value),
     failed: results.some((result) => result.status === 'rejected'),
@@ -108,11 +108,11 @@ export function firebaseCloud(): Cloud | null {
       return (await auth.currentUser?.getIdToken()) ?? null;
     },
     watch: (uid, onChange) => watchCloud(db, uid, onChange),
-    sync: (uid) =>
+    sync: (uid, onTransfer) =>
       exclusive(async () => {
         if (await isDeleting(uid)) return { changed: false, failed: false, skipped: 'deleting' };
         if (!(await accountExists(auth, uid))) return { changed: false, failed: false, skipped: 'gone' };
-        return syncAll(db, uid);
+        return syncAll(db, uid, onTransfer);
       }),
   };
 }
