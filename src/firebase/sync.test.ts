@@ -1,7 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Firestore } from 'firebase/firestore';
 
-import { addItems, addPurchase, createItem, createPurchase, dismissMissing, emptyData, monthItems, purchasesOf, removeItem, updateItem } from '../domain/data';
+import {
+  addItems,
+  addPurchase,
+  createItem,
+  createPurchase,
+  dismissMissing,
+  emptyData,
+  hidePurchase,
+  monthItems,
+  purchasesOf,
+  removeItem,
+  removePurchase,
+  showHidden,
+  unhidePurchase,
+  updateItem,
+} from '../domain/data';
 import type { Data } from '../domain/types';
 import { loadData, STORAGE_KEY, updateData } from '../storage/repository';
 import { watchCloud } from './live';
@@ -129,4 +144,41 @@ test('conta apagada em outro celular não é reenviada', async () => {
   await sync(second);
   await sync(second);
   expect(mockServer.size).toBe(0);
+});
+
+test('excluir só deste celular mantém a nuvem, não volta sozinho e pode ser trazido', async () => {
+  const { first, second, id } = await pair();
+  const before = mockServer.get('users/u1/months/2026-08');
+  await change(first, (data) => hidePurchase(data, id));
+  const writes = mockCount.writes;
+  await sync(first);
+  expect(purchasesOf(await sync(first), '2026-08')).toEqual([]);
+  expect(mockCount.writes).toBe(writes);
+  expect(mockServer.get('users/u1/months/2026-08')).toBe(before);
+
+  const bread = createPurchase('2026-08', 7);
+  await change(first, (data) => addPurchase(data, bread));
+  await sync(first);
+  expect(purchasesOf(await sync(second), '2026-08').map((p) => p.id)).toEqual([id, bread.id]);
+
+  await change(first, showHidden);
+  expect(purchasesOf(await sync(first), '2026-08').map((p) => p.id).sort()).toEqual([id, bread.id].sort());
+});
+
+test('desfazer devolve a mesma compra', async () => {
+  const { first, id } = await pair();
+  const [purchase] = purchasesOf(await sync(first), '2026-08');
+  await change(first, (data) => hidePurchase(data, id));
+  const data = await change(first, (current) => unhidePurchase(current, purchase!));
+  expect(purchasesOf(data, '2026-08')).toEqual([purchase]);
+  expect(data.hidden).toBeUndefined();
+});
+
+test('compra escondida aqui e excluída da nuvem em outro celular sai da nuvem', async () => {
+  const { first, second, id } = await pair();
+  await change(first, (data) => hidePurchase(data, id));
+  await change(second, (data) => removePurchase(data, id));
+  await sync(second);
+  expect((await sync(first)).hidden).toEqual([]);
+  expect(JSON.parse(mockServer.get('users/u1/months/2026-08')!).purchases).toEqual({});
 });

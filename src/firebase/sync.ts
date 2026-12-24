@@ -39,6 +39,16 @@ function read({ user, months }: CloudCopy) {
   return readRemote([...months] as Parameters<typeof readRemote>[0], (user as { removed?: unknown } | undefined)?.removed);
 }
 
+function hiddenIn(month: MonthKey, data: Data, copy: CloudCopy, remote: Remote): [string, unknown][] {
+  const raw = (copy.months.get(month) as { purchases?: Record<string, unknown> } | undefined)?.purchases;
+  return (data.hidden ?? []).flatMap((hidden): [string, unknown][] => {
+    const theirs = remote.data.purchases[hidden];
+    if (theirs?.month !== month || data.removed?.includes(hidden)) return [];
+    const { id, ...purchase } = theirs;
+    return [[id, raw?.[id] ?? purchase]];
+  });
+}
+
 function plan(db: Firestore, uid: string, data: Data, copy: CloudCopy): Write[] {
   const remote = read(copy);
   const writes: Write[] = [];
@@ -50,7 +60,10 @@ function plan(db: Firestore, uid: string, data: Data, copy: CloudCopy): Write[] 
   for (const month of keys) {
     if (remote.unreadableMonths.has(month)) continue;
     const next = {
-      purchases: Object.fromEntries(purchasesOf(data, month).map(({ id, ...purchase }) => [id, purchase])),
+      purchases: Object.fromEntries([
+        ...purchasesOf(data, month).map(({ id, ...purchase }) => [id, purchase]),
+        ...hiddenIn(month, data, copy, remote),
+      ]),
       dismissed: data.dismissed?.[month] ?? [],
       ...(data.lastNumber?.[month] !== undefined && { lastNumber: data.lastNumber[month] }),
     };
@@ -86,6 +99,10 @@ function agreed(merged: Data, { data, unreadableMonths, unreadableRemoved }: Rem
     const theirs = data.purchases[purchase.id];
     if (theirs) purchases[purchase.id] = theirs;
     else delete purchases[purchase.id];
+  }
+  for (const id of merged.hidden ?? []) {
+    const theirs = data.purchases[id];
+    if (theirs) purchases[id] = theirs;
   }
   for (const month of unreadableMonths) dismissed[month] = data.dismissed?.[month] ?? [];
   return { ...merged, purchases, dismissed, ...(unreadableRemoved && { removed: data.removed ?? [] }) };

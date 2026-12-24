@@ -1,11 +1,21 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { isFinished, purchaseName, removePurchase, renamePurchase, restorePurchase, setBudget } from '../domain/data';
+import {
+  hidePurchase,
+  isFinished,
+  purchaseName,
+  removePurchase,
+  renamePurchase,
+  restorePurchase,
+  setBudget,
+  unhidePurchase,
+} from '../domain/data';
 import { formatCents, totalCents } from '../domain/money';
 import { monthName } from '../domain/month';
 import { purchaseText } from '../domain/share';
 import type { Purchase } from '../domain/types';
+import { useAuth } from '../services/auth';
 import { shareText } from '../services/share';
 import { useData } from '../storage/useData';
 import { AmountSheet } from './AmountSheet';
@@ -22,6 +32,7 @@ type Step = 'menu' | 'budget' | 'confirm';
 
 export function PurchaseOptions({ purchase, onClose }: { purchase: Purchase; onClose: () => void }) {
   const { update } = useData();
+  const { user } = useAuth();
   const [name, setName] = useState(purchase.name ?? '');
   const [step, setStep] = useState<Step>('menu');
   const [error, setError] = useState<string | null>(null);
@@ -35,10 +46,12 @@ export function PurchaseOptions({ purchase, onClose }: { purchase: Purchase; onC
       setError('Não consegui salvar no aparelho. Tente de novo.');
     }
   };
-  const remove = async () => {
+  const remove = async (everywhere: boolean) => {
+    const drop = everywhere ? removePurchase : hidePurchase;
+    const undo = everywhere ? restorePurchase : unhidePurchase;
     try {
-      await update((data) => removePurchase(data, id));
-      showHomeUndo(`${purchaseName(purchase)} excluída`, () => update((data) => restorePurchase(data, purchase)));
+      await update((data) => drop(data, id));
+      showHomeUndo(`${purchaseName(purchase)} excluída`, () => update((data) => undo(data, purchase)));
     } catch {
       setError('Não consegui excluir. Nada foi apagado.');
       setStep('menu');
@@ -50,9 +63,16 @@ export function PurchaseOptions({ purchase, onClose }: { purchase: Purchase; onC
     return (
       <Dialog
         title={`Excluir ${purchaseName(purchase)}?`}
-        message={`${plural(items.length, 'item', 'itens')} (${formatCents(totalCents(items))}) da compra de ${monthName(month)}. As outras compras ficam.`}
+        message={`${plural(items.length, 'item', 'itens')} (${formatCents(totalCents(items))}) da compra de ${monthName(month)}. As outras compras ficam.${user ? ' De onde excluir?' : ''}`}
         onClose={() => setStep('menu')}>
-        <Button label="Excluir compra" icon="trash-2" variant="destroy" onPress={remove} />
+        {user ? (
+          <>
+            <Button label="Só deste celular" icon="trash-2" variant="danger" onPress={() => remove(false)} />
+            <Button label="Do celular e da nuvem" icon="trash-2" variant="destroy" onPress={() => remove(true)} />
+          </>
+        ) : (
+          <Button label="Excluir compra" icon="trash-2" variant="destroy" onPress={() => remove(false)} />
+        )}
         <Button label="Cancelar" variant="ghost" onPress={() => setStep('menu')} />
       </Dialog>
     );

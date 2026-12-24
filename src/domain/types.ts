@@ -45,6 +45,7 @@ export type Data = {
   version: 2;
   purchases: Partial<Record<string, Purchase>>;
   dismissed?: Partial<Record<MonthKey, string[]>>;
+  hidden?: string[];
   lastNumber?: Partial<Record<MonthKey, number>>;
   removed?: string[];
   list?: Partial<Record<string, ListEntry>>;

@@ -118,11 +118,18 @@ function readExtras(value: Record<string, unknown>, data: Data): boolean {
   const lastNumber = readMonthMap(value.lastNumber, (entry): entry is number => isInteger(entry, 1));
   if (dismissed.value) data.dismissed = dismissed.value;
   if (lastNumber.value) data.lastNumber = lastNumber.value;
-  const { removed } = value;
+  const { removed, hidden } = value;
   if (isStringList(removed)) data.removed = removed;
+  if (isStringList(hidden)) data.hidden = hidden;
   const list = readList(value.list);
   if (value.list !== undefined) data.list = list.list;
-  return dismissed.lossless && lastNumber.lossless && list.lossless && (removed === undefined || isStringList(removed));
+  return (
+    dismissed.lossless &&
+    lastNumber.lossless &&
+    list.lossless &&
+    (removed === undefined || isStringList(removed)) &&
+    (hidden === undefined || isStringList(hidden))
+  );
 }
 
 function firstDay(month: MonthKey): number {
@@ -258,6 +265,30 @@ export function removePurchase(data: Data, id: string): Data {
   const emptied = !purchasesOf(next, purchase.month).length;
   const cleared = emptied && data.dismissed?.[purchase.month] ? withDismissed(next, purchase.month, []) : next;
   return untickList(cleared, purchase.items.map((item) => item.id));
+}
+
+function withHidden(data: Data, ids: string[]): Data {
+  const next: Data = { ...data, hidden: ids };
+  if (!ids.length) delete next.hidden;
+  return next;
+}
+
+export function hidePurchase(data: Data, id: string): Data {
+  if (!data.purchases[id]) return data;
+  const purchases = { ...data.purchases };
+  delete purchases[id];
+  return withHidden({ ...data, purchases }, [...new Set([...(data.hidden ?? []), id])]);
+}
+
+export function unhidePurchase(data: Data, purchase: Purchase): Data {
+  const next = withHidden(data, (data.hidden ?? []).filter((id) => id !== purchase.id));
+  if (next.purchases[purchase.id]) return next;
+  const taken = purchasesOf(next, purchase.month).some((other) => other.number === purchase.number);
+  return taken ? addPurchase(next, purchase) : withPurchase(next, purchase);
+}
+
+export function showHidden(data: Data): Data {
+  return data.hidden ? withHidden(data, []) : data;
 }
 
 export function addItems(data: Data, id: string, items: Item[], now = Date.now()): Data {
