@@ -8,6 +8,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { LockGate } from '@/features/security/LockGate';
 import { clearOldPhotos } from '@/services/ocr';
+import { useUsagePing } from '@/services/usage';
 import { Opening } from '@/features/onboarding/Opening';
 import { cssVariables } from '@/shared/theme/palettes';
 import { paintSystemBackground } from '@/shared/theme/systemBackground';
@@ -24,6 +25,7 @@ export default function RootLayout() {
   const reduceMotion = useReducedMotion();
   const [opening, setOpening] = useState(!reduceMotion);
 
+  useUsagePing();
   useEffect(() => {
     loadThemeMode();
     loadTutorial();
