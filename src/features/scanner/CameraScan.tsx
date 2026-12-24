@@ -1,5 +1,6 @@
 import { CameraView, useCameraPermissions, type BarcodeType } from 'expo-camera';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useIsFocused } from 'expo-router';
+import { use, useEffect, useRef, type ReactNode } from 'react';
 import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,8 +9,11 @@ import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Header } from '@/shared/ui/Header';
 import { IconButton } from '@/shared/ui/IconButton';
+import { LockedContext } from '@/shared/hooks/LockedContext';
+import { useIdleOff } from '@/shared/hooks/useIdleOff';
 
 const REPEAT_AFTER = 2000;
+const OFF_AFTER = 60_000;
 
 type Props = {
   title: string;
@@ -38,6 +42,11 @@ export function CameraScan(props: Props) {
   const camera = useRef<CameraView>(null);
   const shooting = useRef(false);
   const last = useRef({ code: '', at: 0 });
+  const focused = useIsFocused();
+  const locked = use(LockedContext);
+  const visible = focused && !locked;
+  const { idle, touch, wake } = useIdleOff(visible && !!permission?.granted, OFF_AFTER);
+  const live = visible && !idle;
 
   useEffect(() => {
     if (!permission || permission.granted || !permission.canAskAgain) return;
@@ -72,8 +81,14 @@ export function CameraScan(props: Props) {
   const scan = ({ data }: { data: string }) => {
     const now = Date.now();
     if (data === last.current.code && now - last.current.at < REPEAT_AFTER) return;
+    if (data !== last.current.code) touch();
     last.current = { code: data, at: now };
     props.onScan?.(data);
+  };
+
+  const noteTouch = () => {
+    touch();
+    return false;
   };
 
   if (!permission?.granted) {
@@ -91,14 +106,16 @@ export function CameraScan(props: Props) {
   }
 
   return (
-    <View className="flex-1 bg-[#101312]">
-      <CameraView
-        ref={camera}
-        style={StyleSheet.absoluteFill}
-        facing="back"
-        barcodeScannerSettings={{ barcodeTypes: props.types ?? [] }}
-        onBarcodeScanned={props.onScan ? scan : undefined}
-      />
+    <View className="flex-1 bg-[#101312]" onStartShouldSetResponderCapture={noteTouch}>
+      {live && (
+        <CameraView
+          ref={camera}
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          barcodeScannerSettings={{ barcodeTypes: props.types ?? [] }}
+          onBarcodeScanned={props.onScan ? scan : undefined}
+        />
+      )}
       <View className="flex-row items-center gap-3 bg-black/60 px-4 pb-2" style={{ paddingTop: insets.top + 8 }}>
         <IconButton name="x" label="Fechar câmera" onPress={props.onClose} onCamera />
         <Text accessibilityRole="header" className="flex-1 text-heading font-extrabold text-white">
@@ -107,15 +124,22 @@ export function CameraScan(props: Props) {
       </View>
       {props.tabs}
       <View className="flex-1 items-center justify-center">
-        <View className={props.frame === 'square' ? 'h-[250px] w-[250px]' : 'h-[200px] w-[300px]'}>
-          {CORNERS.map((corner) => (
-            <View key={corner} className={`absolute h-11 w-11 border-tag ${corner}`} />
-          ))}
-        </View>
+        {idle ? (
+          <View className="items-center gap-3 px-4">
+            <Text className="text-center text-body text-white">Câmera desligada para poupar bateria.</Text>
+            <Button label="Ligar a câmera" icon="camera" onPress={wake} />
+          </View>
+        ) : (
+          <View className={props.frame === 'square' ? 'h-[250px] w-[250px]' : 'h-[200px] w-[300px]'}>
+            {CORNERS.map((corner) => (
+              <View key={corner} className={`absolute h-11 w-11 border-tag ${corner}`} />
+            ))}
+          </View>
+        )}
       </View>
       <View className="gap-3 bg-black/70 px-4 pt-3" style={{ paddingBottom: insets.bottom + 16 }}>
-        <Text className="text-center text-body text-white">{props.hint}</Text>
-        {props.onPhoto && (
+        {!idle && <Text className="text-center text-body text-white">{props.hint}</Text>}
+        {props.onPhoto && live && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Fotografar etiqueta"
