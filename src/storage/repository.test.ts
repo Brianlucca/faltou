@@ -49,3 +49,12 @@ test('uma falha não trava a fila', async () => {
   await expect(updateData(() => { throw new Error('falhou'); })).rejects.toThrow('falhou');
   await expect(loadData()).resolves.toMatchObject({ version: 2 });
 });
+
+test('não regrava quando a mudança não altera nada', async () => {
+  await updateData((data) => addPurchase(data, createPurchase('2026-08')));
+  const setItem = jest.mocked(AsyncStorage.setItem);
+  setItem.mockClear();
+  await updateData((data) => data);
+  await updateData((data) => ({ ...data }));
+  expect(setItem).not.toHaveBeenCalled();
+});
