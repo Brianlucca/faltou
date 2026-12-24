@@ -15,6 +15,7 @@ import { readRemote, type Remote } from '../domain/remote';
 import { same } from '../domain/same';
 import type { Data, MonthKey } from '../domain/types';
 import { updateData } from '../storage/repository';
+import { expireAccountCheck } from './accountCheck';
 import { liveCopy, remember, type CloudCopy } from './live';
 import { readBase, saveBase, wasWiped } from './syncBase';
 import { withTimeout } from './timeout';
@@ -116,17 +117,22 @@ async function exchange(db: Firestore, uid: string, onTransfer: Transfer): Promi
   const remote = read(copy);
   const base = await readBase(uid);
   let changed = false;
-  if (wasWiped(copy, base)) return { changed, stale: false };
+  if (wasWiped(copy, base)) {
+    expireAccountCheck();
+    return { changed, stale: false };
+  }
   const merged = await updateData((local) => {
     const mine = base ? rebase(local, base, remote.data, remote.months) : local;
     const next = mergeData(mine, remote.data);
     changed = !same(next, local);
-    if (changed) onTransfer();
+    if (!changed) return local;
+    onTransfer();
     return next;
   });
-  await saveBase(uid, remote.data);
+  const writes = plan(db, uid, merged, copy);
+  if (writes.length) await saveBase(uid, remote.data);
   try {
-    await push(db, uid, plan(db, uid, merged, copy), onTransfer);
+    await push(db, uid, writes, onTransfer);
   } catch (error) {
     if (error instanceof StaleError) return { changed, stale: true };
     throw error;

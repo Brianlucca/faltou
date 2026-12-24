@@ -22,6 +22,7 @@ import {
 import { addEntry } from '../domain/list';
 import type { Data } from '../domain/types';
 import { loadData, STORAGE_KEY, updateData } from '../storage/repository';
+import { checkedRecently, startAccountCheck } from './accountCheck';
 import { syncList } from './listSync';
 import { watchCloud } from './live';
 import { syncData } from './sync';
@@ -145,7 +146,9 @@ test('com o tempo real ligado, só lê o que vai gravar', async () => {
 test('conta apagada em outro celular não é reenviada', async () => {
   const { second } = await pair();
   mockServer.clear();
+  startAccountCheck('u1')();
   await sync(second);
+  expect(checkedRecently('u1')).toBe(false);
   await sync(second);
   expect(mockServer.size).toBe(0);
 });
@@ -223,4 +226,20 @@ test('não há laço: depois de assentar, nada muda nem é gravado de novo', asy
   }
   expect(results).not.toContain(true);
   expect(mockCount.writes).toBe(writes);
+});
+
+test('sem novidade, não regrava os dados nem a base no aparelho', async () => {
+  const { first, second, id } = await pair();
+  await change(second, (data) => addPurchase(finishPurchase(setBudget(data, id, 5000), id), createPurchase('2026-08', 9)));
+  const full = (phone: Phone) => on(phone, async () => [await syncData(db, 'u1'), await syncList(db, 'u1')]);
+  for (const phone of [second, first, second, first]) await full(phone);
+  const setItem = jest.mocked(AsyncStorage.setItem);
+  for (const phone of [first, second]) {
+    await on(phone, async () => {
+      setItem.mockClear();
+      await syncData(db, 'u1');
+      await syncList(db, 'u1');
+      expect(setItem).not.toHaveBeenCalled();
+    });
+  }
 });

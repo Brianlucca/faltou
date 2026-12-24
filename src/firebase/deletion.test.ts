@@ -3,6 +3,7 @@ import * as auth from 'firebase/auth';
 import * as firestore from 'firebase/firestore';
 
 import { STORAGE_KEY } from '../storage/repository';
+import { expireAccountCheck } from './accountCheck';
 import { firebaseCloud } from './cloud';
 import { DELETING_KEY } from './deletion';
 import { syncList } from './listSync';
@@ -46,6 +47,7 @@ const deleteUser = jest.mocked(auth.deleteUser);
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  expireAccountCheck();
   await AsyncStorage.clear();
   await AsyncStorage.setItem(STORAGE_KEY, 'compras');
 });

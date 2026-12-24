@@ -2,15 +2,15 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { ScrollView, Text } from 'react-native';
 
-import { AccountCard } from '../components/AccountCard';
-import { BiometricSetting } from '../components/BiometricSetting';
-import { Button } from '../components/Button';
-import { Header } from '../components/Header';
-import { openOutside } from '../components/openOutside';
-import { Screen } from '../components/Screen';
-import { ThemeSetting } from '../components/ThemeSetting';
-import { showTutorial } from '../components/tutorialState';
-import { UpdateNotice } from '../components/UpdateNotice';
+import { AccountCard } from '@/features/account/AccountCard';
+import { BiometricSetting } from '@/features/security/BiometricSetting';
+import { Button } from '@/shared/ui/Button';
+import { Header } from '@/shared/ui/Header';
+import { openOutside } from '@/services/openOutside';
+import { Screen } from '@/shared/ui/Screen';
+import { ThemeSetting } from '@/features/settings/ThemeSetting';
+import { showTutorial } from '@/features/onboarding/tutorialState';
+import { UpdateNotice } from '@/shared/ui/UpdateNotice';
 
 const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL || 'https://faltou-site.vercel.app/';
 

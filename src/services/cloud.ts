@@ -19,6 +19,7 @@ export type Cloud = {
   idToken: () => Promise<string | null>;
   watch: (uid: string, onChange: () => void) => () => void;
   sync: (uid: string, onTransfer?: () => void) => Promise<SyncResult>;
+  revalidate: () => void;
 };
 
 export function getCloud(): Cloud | null {

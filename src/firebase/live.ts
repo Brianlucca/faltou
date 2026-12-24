@@ -1,6 +1,7 @@
 import { collection, doc, onSnapshot, type Firestore } from 'firebase/firestore';
 
 import { same } from '../domain/same';
+import { expireAccountCheck, isAuthError } from './accountCheck';
 
 const WAIT_MS = 5000;
 const RETRY_MS = 30_000;
@@ -43,7 +44,8 @@ function listen(db: Firestore, uid: string, onChange: () => void, onDeath: () =>
     release(current);
     onChange();
   };
-  const failed = () => {
+  const failed = (error: unknown) => {
+    if (isAuthError(error)) expireAccountCheck();
     if (current.dead) return;
     current.dead = true;
     current.user = undefined;
@@ -61,6 +63,7 @@ function listen(db: Firestore, uid: string, onChange: () => void, onDeath: () =>
       const next = { data: snapshot.data() };
       const news = !current.user || !same(current.user.data, next.data);
       current.user = next;
+      if (news && next.data === undefined) expireAccountCheck();
       if (news) changed();
     },
     failed,

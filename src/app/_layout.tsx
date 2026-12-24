@@ -6,17 +6,17 @@ import { useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { LockGate } from '../components/LockGate';
-import { clearOldPhotos } from '../components/ocr';
-import { Opening } from '../components/Opening';
-import { cssVariables } from '../components/palettes';
-import { paintSystemBackground } from '../components/systemBackground';
-import { useColors } from '../components/theme';
-import { Tutorial } from '../components/Tutorial';
-import { loadTutorial } from '../components/tutorialState';
-import { loadThemeMode } from '../components/themeMode';
-import '../global.css';
-import { DataProvider } from '../storage/useData';
+import { LockGate } from '@/features/security/LockGate';
+import { clearOldPhotos } from '@/services/ocr';
+import { Opening } from '@/features/onboarding/Opening';
+import { cssVariables } from '@/shared/theme/palettes';
+import { paintSystemBackground } from '@/shared/theme/systemBackground';
+import { useColors } from '@/shared/theme/theme';
+import { Tutorial } from '@/features/onboarding/Tutorial';
+import { loadTutorial } from '@/features/onboarding/tutorialState';
+import { loadThemeMode } from '@/shared/theme/themeMode';
+import '@/global.css';
+import { DataProvider } from '@/storage/useData';
 
 export default function RootLayout() {
   const colors = useColors();
