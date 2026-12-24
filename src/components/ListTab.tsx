@@ -19,6 +19,7 @@ import { Screen } from './Screen';
 import { SwipeRow } from './SwipeRow';
 import { useColors } from './theme';
 import { Toast } from './Toast';
+import { useRefresh } from './useRefresh';
 import { useUndo } from './useUndo';
 
 const SAVE_FAILED = 'Não consegui salvar no aparelho. Tente de novo.';
@@ -27,6 +28,7 @@ export function ListTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => 
   const { update } = useData();
   const { notice, show } = useUndo();
   const colors = useColors();
+  const refresh = useRefresh();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const input = useRef<TextInputInstance>(null);
@@ -108,12 +110,13 @@ export function ListTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => 
       {entries.length === 0 ? (
         <EmptyState
           icon="edit-3"
+          refreshControl={refresh}
           title="Lista vazia"
           message="Anote o que vai comprar. O que entrar na compra do mês é marcado sozinho.">
           {usualButton}
         </EmptyState>
       ) : (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="pb-2">
+        <ScrollView refreshControl={refresh} keyboardShouldPersistTaps="handled" contentContainerClassName="pb-2">
           <Text className="px-4 pb-1 text-caption text-muted">
             {plural(entries.length - done.length, 'item para comprar', 'itens para comprar')}
             {done.length > 0 && ` · ${plural(done.length, 'comprado', 'comprados')}`}

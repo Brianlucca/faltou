@@ -16,6 +16,7 @@ import { authMessage } from './authMessage';
 import { getFirebase } from './client';
 import { CloudError } from './cloudError';
 import { clearDeleting, eraseAccount, isDeleting } from './deletion';
+import { watchCloud } from './live';
 import { syncList } from './listSync';
 import { syncData } from './sync';
 import { withTimeout } from './timeout';
@@ -106,6 +107,7 @@ export function firebaseCloud(): Cloud | null {
       await auth.authStateReady();
       return (await auth.currentUser?.getIdToken()) ?? null;
     },
+    watch: (uid, onChange) => watchCloud(db, uid, onChange),
     sync: (uid) =>
       exclusive(async () => {
         if (await isDeleting(uid)) return { changed: false, failed: false, skipped: 'deleting' };

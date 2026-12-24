@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { showHidden } from '../domain/data';
 import { useAuth } from '../services/auth';
+import { useData } from '../storage/useData';
 import { Button } from './Button';
 import { SyncLine } from './SyncLine';
 
 export function AccountCard() {
   const { configured, user } = useAuth();
+  const { data, update } = useData();
   const openAccount = () => router.push('/conta');
 
   if (!configured) {
@@ -27,6 +30,9 @@ export function AccountCard() {
             <Text className="text-item font-semibold text-ink">{user.email}</Text>
           </View>
           <SyncLine />
+          {!!data?.hidden?.length && (
+            <Button label="Trazer da nuvem o que apaguei só daqui" variant="ghost" onPress={() => update(showHidden)} />
+          )}
           <Button label="Gerenciar conta" icon="user" variant="ghost" onPress={openAccount} />
         </>
       ) : (

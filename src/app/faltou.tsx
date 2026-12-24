@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { DataGate } from '../components/DataGate';
 import { EmptyState } from '../components/EmptyState';
+import { useRefresh } from '../components/useRefresh';
 import { monthTitle, plural, shortMonth } from '../components/format';
 import { Header } from '../components/Header';
 import { ItemSheet } from '../components/ItemSheet';
@@ -43,6 +44,7 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
   const [taking, setTaking] = useState<MissingItem | null>(null);
   const [failed, setFailed] = useState(false);
   const { dismissMissing, restoreMissing, update } = useData();
+  const refresh = useRefresh();
   const [chosen, setChosen] = useState<string | null>(null);
   const [first] = useState(() => createPurchase(month));
   const open = purchasesOf(data, month).filter((purchase) => !isFinished(purchase));
@@ -150,9 +152,9 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
         />
       </View>
       {empty ? (
-        <EmptyState icon="check" title={empty.title} message={empty.message} />
+        <EmptyState icon="check" title={empty.title} message={empty.message} refreshControl={refresh} />
       ) : (
-        <ScrollView contentContainerClassName="gap-2.5 px-4 pb-2">
+        <ScrollView refreshControl={refresh} contentContainerClassName="gap-2.5 px-4 pb-2">
           <Text className="text-body text-ink">
             <Text className="font-bold text-missing">{plural(items.length, 'item', 'itens')}</Text> do costume{' '}
             {items.length === 1 ? 'não está' : 'não estão'} em {monthName(target)}. Juntos, cerca de{' '}

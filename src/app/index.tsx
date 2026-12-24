@@ -18,6 +18,7 @@ import { TextLink } from '../components/TextLink';
 import { Toast } from '../components/Toast';
 import { UpdateNotice } from '../components/UpdateNotice';
 import { useNewPurchase } from '../components/useNewPurchase';
+import { useRefresh } from '../components/useRefresh';
 import { monthItems, monthsOf, purchasesOf } from '../domain/data';
 import { findMissing } from '../domain/missing';
 import { formatCents, totalCents } from '../domain/money';
@@ -45,6 +46,7 @@ function PurchasesTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => vo
   const { recovered } = useData();
   const { start, failed } = useNewPurchase();
   const undo = useHomeUndo();
+  const refresh = useRefresh();
   const [pickingPast, setPickingPast] = useState(false);
   const current = monthKeyOf(new Date());
   const months = monthsOf(data).reverse();
@@ -82,11 +84,12 @@ function PurchasesTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => vo
       {months.length === 0 ? (
         <EmptyState
           icon="shopping-cart"
+          refreshControl={refresh}
           title="Nenhuma compra ainda"
           message="Anote o que põe no carrinho e veja o total na hora. No mês que vem eu aviso o que faltou."
         />
       ) : (
-        <ScrollView contentContainerClassName="px-4 pb-2">
+        <ScrollView refreshControl={refresh} contentContainerClassName="px-4 pb-2">
           {hasCurrent && (
             <CurrentCard data={data} month={current}>
               <Button label="Nova compra" icon="plus" className="mt-2" onPress={() => start(current)} />

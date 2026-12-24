@@ -17,6 +17,7 @@ export type Cloud = {
   deleteAccount: (password: string) => Promise<void>;
   deletionPending: () => Promise<boolean>;
   idToken: () => Promise<string | null>;
+  watch: (uid: string, onChange: () => void) => () => void;
   sync: (uid: string) => Promise<SyncResult>;
 };
 

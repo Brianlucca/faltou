@@ -16,6 +16,21 @@ export async function readText(uri: string): Promise<string[]> {
   return extractor.extractTextFromImage(uri.replace('file://', ''));
 }
 
+type CacheSystem = {
+  cacheDirectory?: string;
+  FileSystemDirectory: new (uri: string) => { exists: boolean; delete: () => void };
+};
+
+export function clearOldPhotos(): void {
+  try {
+    const files = requireOptionalNativeModule<CacheSystem>('FileSystem');
+    if (!files?.cacheDirectory) return;
+    const folder = new files.FileSystemDirectory(`${files.cacheDirectory.replace(/\/?$/, '/')}Camera`);
+    if (folder.exists) folder.delete();
+  } catch {
+  }
+}
+
 export function deletePhoto(uri: string): void {
   try {
     const files = requireOptionalNativeModule<FileSystem>('FileSystem');
