@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { WebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 
 import { checkNavigation, describeLoadError } from '@/domain/pageRules';
 import { parseQr } from '@/domain/parseQr';
@@ -34,18 +34,11 @@ export function PageStep({ url, kept, onReceipt, onPaste, onType, onBack }: Prop
   const [attempt, setAttempt] = useState(0);
   const colors = useColors();
 
-  const dropCache = () => web.current?.clearCache?.(true);
-  const leave = () => {
-    dropCache();
-    onBack();
-  };
-
   const read = ({ nativeEvent }: WebViewMessageEvent) => {
     if (!parseQr(nativeEvent.url)) return setNotFound(true);
     const receipt = readReceipt(nativeEvent.data);
     setNotFound(!receipt.items.length);
     if (!receipt.items.length) return;
-    dropCache();
     onReceipt(receipt);
   };
 
@@ -72,7 +65,7 @@ export function PageStep({ url, kept, onReceipt, onPaste, onType, onBack }: Prop
   return (
     <Screen
       solidFooter
-      header={<Header title="Página da SEFAZ" subtitle="aberta dentro do app" onBack={leave} />}
+      header={<Header title="Página da SEFAZ" subtitle="aberta dentro do app" onBack={onBack} />}
       footer={
         <>
           {warning && !failure && <AlertBox title="Parte da página não abriu" message={warning} />}
@@ -99,9 +92,9 @@ export function PageStep({ url, kept, onReceipt, onPaste, onType, onBack }: Prop
         </>
       }>
       {!failure && (
-        <WebView<object>
+        <SefazView
           key={attempt}
-          ref={web}
+          handle={web}
           source={{ uri: address }}
           originWhitelist={['*']}
           cacheEnabled={false}
@@ -117,4 +110,13 @@ export function PageStep({ url, kept, onReceipt, onPaste, onType, onBack }: Prop
       )}
     </Screen>
   );
+}
+
+function SefazView({ handle, ...props }: WebViewProps & { handle: RefObject<WebView<object> | null> }) {
+  useLayoutEffect(() => {
+    const view = handle.current;
+    return () => view?.clearCache?.(true);
+  }, [handle]);
+
+  return <WebView<object> ref={handle} {...props} />;
 }
