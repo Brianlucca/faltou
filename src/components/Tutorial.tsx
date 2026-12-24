@@ -18,9 +18,9 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
     text: 'Toque em cima de um item para mudar nome, quantidade ou preço. Arraste o item para o lado para apagar.',
   },
   {
-    icon: 'maximize',
+    icon: 'file-text',
     title: 'Importe o cupom fiscal',
-    text: 'Depois de pagar, abra a compra e toque no quadrado no alto. Na conferência, toque no item com o lápis para corrigir o que veio errado.',
+    text: 'Depois de pagar, abra a compra e toque em "Cupom" no alto. Na conferência, toque no item com o lápis para corrigir o que veio errado.',
   },
   {
     icon: 'target',
