@@ -2,20 +2,20 @@ import { Redirect, router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, Text, View, type TextInputInstance } from 'react-native';
 
-import { AlertBox } from '../components/Alert';
-import { Button } from '../components/Button';
-import { DeleteAccountSheet } from '../components/DeleteAccountSheet';
-import { Dialog } from '../components/Dialog';
-import { Field } from '../components/Field';
-import { Header } from '../components/Header';
-import { IconButton } from '../components/IconButton';
-import { PasswordReset } from '../components/PasswordReset';
-import { Screen } from '../components/Screen';
-import { Segmented } from '../components/Segmented';
-import { SyncLine } from '../components/SyncLine';
-import { useKeyboardVisible } from '../components/useKeyboardVisible';
-import { useAuth, type User } from '../services/auth';
-import { useSyncStatus } from '../services/syncStatus';
+import { AlertBox } from '@/shared/ui/Alert';
+import { Button } from '@/shared/ui/Button';
+import { DeleteAccountSheet } from '@/features/account/DeleteAccountSheet';
+import { Dialog } from '@/shared/ui/Dialog';
+import { Field } from '@/shared/ui/Field';
+import { Header } from '@/shared/ui/Header';
+import { IconButton } from '@/shared/ui/IconButton';
+import { PasswordReset } from '@/features/account/PasswordReset';
+import { Screen } from '@/shared/ui/Screen';
+import { Segmented } from '@/shared/ui/Segmented';
+import { SyncLine } from '@/features/account/SyncLine';
+import { useKeyboardVisible } from '@/shared/hooks/useKeyboardVisible';
+import { useAuth, type User } from '@/services/auth';
+import { useSyncStatus } from '@/services/syncStatus';
 
 export default function Account() {
   const { configured, user, signIn, signUp, signOut } = useAuth();

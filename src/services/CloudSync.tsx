@@ -7,16 +7,31 @@ import { getCloud, type Cloud } from './cloud';
 import { resetSyncStatus, setSyncStatus } from './syncStatus';
 
 const DELAY_MS = 800;
+const AWAY_MS = 60_000;
 const FAILED = 'Não consegui sincronizar. Tento de novo depois.';
+
+export function followResume(onResume: () => void, onLongAway: () => void): () => void {
+  let leftAt: number | null = null;
+  const subscription = AppState.addEventListener('change', (state) => {
+    if (state === 'background') leftAt ??= Date.now();
+    if (state !== 'active') return;
+    if (leftAt !== null && Date.now() - leftAt >= AWAY_MS) onLongAway();
+    leftAt = null;
+    onResume();
+  });
+  return () => subscription.remove();
+}
 
 function useResume(): number {
   const [count, setCount] = useState(0);
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') setCount((previous) => previous + 1);
-    });
-    return () => subscription.remove();
-  }, []);
+  useEffect(
+    () =>
+      followResume(
+        () => setCount((previous) => previous + 1),
+        () => getCloud()?.revalidate(),
+      ),
+    [],
+  );
   return count;
 }
 

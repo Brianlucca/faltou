@@ -59,8 +59,11 @@ export async function loadData(): Promise<Data> {
 
 export function updateData(change: (data: Data) => Data): Promise<Data> {
   return enqueue(async () => {
-    const next = change((await read()).data);
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    const { data } = await read();
+    const before = JSON.stringify(data);
+    const next = change(data);
+    const serialized = JSON.stringify(next);
+    if (serialized !== before) await AsyncStorage.setItem(STORAGE_KEY, serialized);
     return next;
   });
 }

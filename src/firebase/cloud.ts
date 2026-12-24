@@ -12,6 +12,7 @@ import {
 import type { Firestore } from 'firebase/firestore';
 
 import type { Cloud, SyncResult, User } from '../services/cloud';
+import { checkedRecently, expireAccountCheck, isAuthError, startAccountCheck } from './accountCheck';
 import { authMessage } from './authMessage';
 import { getFirebase } from './client';
 import { CloudError } from './cloudError';
@@ -48,8 +49,11 @@ async function accountExists(auth: Auth, uid: string): Promise<boolean> {
   await auth.authStateReady();
   const user = auth.currentUser;
   if (user?.uid !== uid) return false;
+  if (checkedRecently(uid)) return true;
+  const confirm = startAccountCheck(uid);
   try {
     await withTimeout(user.reload());
+    confirm();
     return true;
   } catch (error) {
     if (!GONE.includes((error as { code?: string }).code ?? '')) throw error;
@@ -58,11 +62,12 @@ async function accountExists(auth: Auth, uid: string): Promise<boolean> {
   }
 }
 
-async function syncAll(db: Firestore, uid: string, onTransfer?: () => void): Promise<SyncResult> {
+async function syncAll(db: Firestore, uid: string, onTransfer?: () => void) {
   const results = await Promise.allSettled([syncData(db, uid, onTransfer), syncList(db, uid, onTransfer)]);
   return {
     changed: results.some((result) => result.status === 'fulfilled' && result.value),
     failed: results.some((result) => result.status === 'rejected'),
+    denied: results.some((result) => result.status === 'rejected' && isAuthError(result.reason)),
   };
 }
 
@@ -74,6 +79,7 @@ export function firebaseCloud(): Cloud | null {
   const enter = (action: () => Promise<unknown>) =>
     translated(async () => {
       await action();
+      expireAccountCheck();
       await clearDeleting();
     });
 
@@ -108,11 +114,16 @@ export function firebaseCloud(): Cloud | null {
       return (await auth.currentUser?.getIdToken()) ?? null;
     },
     watch: (uid, onChange) => watchCloud(db, uid, onChange),
+    revalidate: expireAccountCheck,
     sync: (uid, onTransfer) =>
-      exclusive(async () => {
+      exclusive(async (): Promise<SyncResult> => {
         if (await isDeleting(uid)) return { changed: false, failed: false, skipped: 'deleting' };
         if (!(await accountExists(auth, uid))) return { changed: false, failed: false, skipped: 'gone' };
-        return syncAll(db, uid, onTransfer);
+        const { denied, ...result } = await syncAll(db, uid, onTransfer);
+        if (!denied) return result;
+        expireAccountCheck();
+        if (await accountExists(auth, uid)) return result;
+        return { changed: result.changed, failed: false, skipped: 'gone' };
       }),
   };
 }

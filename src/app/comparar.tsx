@@ -2,17 +2,17 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { Chip } from '../components/Chip';
-import { DataGate } from '../components/DataGate';
-import { EmptyState } from '../components/EmptyState';
-import { formatQuantity, monthTitle } from '../components/format';
-import { Header } from '../components/Header';
-import { Screen } from '../components/Screen';
-import { compareItems, type ComparedItem } from '../domain/compare';
-import { monthItems, monthsOf } from '../domain/data';
-import { formatCents } from '../domain/money';
-import { monthName } from '../domain/month';
-import type { Data, MonthKey } from '../domain/types';
+import { Chip } from '@/shared/ui/Chip';
+import { DataGate } from '@/shared/ui/DataGate';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { formatQuantity, monthTitle } from '@/shared/lib/format';
+import { Header } from '@/shared/ui/Header';
+import { Screen } from '@/shared/ui/Screen';
+import { compareItems, type ComparedItem } from '@/domain/compare';
+import { monthItems, monthsOf } from '@/domain/data';
+import { formatCents } from '@/domain/money';
+import { monthName } from '@/domain/month';
+import type { Data, MonthKey } from '@/domain/types';
 
 export default function CompareRoute() {
   return <DataGate>{(data) => <CompareScreen data={data} />}</DataGate>;
