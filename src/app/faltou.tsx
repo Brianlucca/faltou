@@ -5,6 +5,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
 import { DataGate } from '@/shared/ui/DataGate';
+import { Dialog } from '@/shared/ui/Dialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { useRefresh } from '@/shared/hooks/useRefresh';
 import { monthTitle, plural, shortMonth } from '@/shared/lib/format';
@@ -23,7 +24,7 @@ import { findMissing, type MissingItem } from '@/domain/missing';
 import { formatCents, lineCents, totalCents } from '@/domain/money';
 import { monthName, previousMonth } from '@/domain/month';
 import { itemKey } from '@/domain/normalize';
-import type { Data, MonthKey } from '@/domain/types';
+import type { Data, MonthKey, Purchase } from '@/domain/types';
 import { useData } from '@/storage/useData';
 
 export default function MissingRoute() {
@@ -47,18 +48,20 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
   const refresh = useRefresh();
   const [chosen, setChosen] = useState<string | null>(null);
   const [first] = useState(() => createPurchase(month));
-  const open = purchasesOf(data, month).filter((purchase) => !isFinished(purchase));
+  const purchases = purchasesOf(data, month);
+  const [reopenAsk, setReopenAsk] = useState<Purchase | null>(null);
   const asked = data.purchases[chosen ?? compra ?? ''];
   const receiver =
     chosen === first.id
       ? data.purchases[first.id]
-      : asked?.month === month && !isFinished(asked)
+      : asked?.month === month && (chosen !== null || !isFinished(asked))
         ? asked
         : openPurchase(data, month);
   const fresh = receiver ? undefined : first;
   const receiverId = receiver?.id ?? first.id;
   const receiverName = purchaseName(receiver ?? addPurchase(data, first).purchases[first.id]!);
-  const actions = useItemActions(receiverId, fresh);
+  const reopening = isFinished(receiver);
+  const actions = useItemActions(receiverId, fresh, reopening);
   const { items, monthsUsed } = findMissing(data, target);
   const isCurrent = target === month;
   const back = () => (receiver ? router.dismissTo(`/compra?id=${receiver.id}`) : router.back());
@@ -117,17 +120,23 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
           {!empty && isCurrent && (
             <View className="gap-1.5">
               <Text className="text-caption text-muted">
-                “Peguei” adiciona em {receiverName}
-                {fresh ? ', uma compra nova' : ''}.{open.length > 0 ? ' Toque para trocar:' : ''}
+                {reopening
+                  ? `“Peguei” reabre ${receiverName} e adiciona nela.`
+                  : `“Peguei” adiciona em ${receiverName}${fresh ? ', uma compra nova' : ''}.`}
+                {purchases.length > 0 ? ' Toque para trocar:' : ''}
               </Text>
-              {open.length > 0 && (
+              {purchases.length > 0 && (
                 <View className="flex-row flex-wrap gap-2">
-                  {open.map((purchase) => (
+                  {purchases.map((purchase) => (
                     <Chip
                       key={purchase.id}
-                      label={purchaseName(purchase)}
+                      label={`${purchaseName(purchase)}${isFinished(purchase) ? ' · finalizada' : ''}`}
                       selected={purchase.id === receiver?.id}
-                      onPress={() => setChosen(purchase.id)}
+                      onPress={() =>
+                        isFinished(purchase) && purchase.id !== receiver?.id
+                          ? setReopenAsk(purchase)
+                          : setChosen(purchase.id)
+                      }
                     />
                   ))}
                   {!data.purchases[first.id] && (
@@ -175,6 +184,21 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
             />
           ))}
         </ScrollView>
+      )}
+      {reopenAsk && (
+        <Dialog
+          title={`Reabrir ${purchaseName(reopenAsk)}?`}
+          message="Ela está finalizada. Ela reabre quando o item for adicionado; finalize de novo quando terminar."
+          onClose={() => setReopenAsk(null)}>
+          <Button
+            label="Reabrir e usar"
+            onPress={() => {
+              setChosen(reopenAsk.id);
+              setReopenAsk(null);
+            }}
+          />
+          <Button label="Cancelar" variant="ghost" onPress={() => setReopenAsk(null)} />
+        </Dialog>
       )}
       {taking && (
         <ItemSheet

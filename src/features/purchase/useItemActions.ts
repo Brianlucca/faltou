@@ -1,16 +1,24 @@
-import { addItems, addPurchase, createItem, removeItem, restoreItem } from '@/domain/data';
+import { addItems, addPurchase, createItem, removeItem, reopenPurchase, restoreItem, setFinished } from '@/domain/data';
 import type { Item, ItemDraft, Purchase } from '@/domain/types';
 import { useData } from '@/storage/useData';
 import { useUndo } from '@/shared/hooks/useUndo';
 
-export function useItemActions(purchaseId: string, fresh?: Omit<Purchase, 'number'>) {
+export function useItemActions(purchaseId: string, fresh?: Omit<Purchase, 'number'>, reopen = false) {
   const { update } = useData();
   const { notice, show } = useUndo();
 
   const add = async (draft: ItemDraft) => {
     const item = createItem(draft);
-    await update((data) => addItems(fresh ? addPurchase(data, fresh) : data, purchaseId, [item]));
-    show(`${item.name} adicionado`, () => update((data) => removeItem(data, purchaseId, item.id)));
+    await update((data) => {
+      const base = fresh ? addPurchase(data, fresh) : data;
+      return addItems(reopen ? reopenPurchase(base, purchaseId) : base, purchaseId, [item]);
+    });
+    show(`${item.name} adicionado`, () =>
+      update((data) => {
+        const removed = removeItem(data, purchaseId, item.id);
+        return reopen ? setFinished(removed, purchaseId, true) : removed;
+      }),
+    );
   };
 
   const remove = async (item: Item, index: number) => {
