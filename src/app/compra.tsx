@@ -70,17 +70,17 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
   const finished = isFinished(purchase);
   const sheet: SheetState = finished ? null : (chosen ?? (adicionar ? { kind: 'add' } : null));
   const refresh = useRefresh();
-  const [, setDismissed] = useState(false);
+  const [dismissed, setDismissed] = useState(() => warned.has(id));
   const focused = useIsFocused();
   const missing = finished || month !== monthKeyOf(new Date()) ? [] : findMissing(data, month).items;
   const due = missing.length > 0 && items.length >= nudgeAt(data, month);
   const shoppingNow = !finished && month === monthKeyOf(new Date());
   const pending = shoppingNow ? listEntries(data).filter((entry) => !entry.done) : [];
   const receipt = usePendingReceipt(id);
-  const warning = focused && due && !sheet && !options && !budgeting && !warned.has(id);
+  const warning = focused && due && !sheet && !options && !budgeting && !dismissed;
   const dismissWarning = () => {
     warned.add(id);
-    setDismissed((previous) => !previous);
+    setDismissed(true);
   };
   const keepAwake = useKeepAwakeWhile(shoppingNow && focused);
   const noteTouch = () => {
@@ -90,6 +90,7 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
 
   const changeSheet = (next: SheetState) => {
     if (adicionar) router.setParams({ adicionar: undefined });
+    if (due && sheet?.kind === 'finish' && !next) dismissWarning();
     setSheet(next);
   };
   const openReceipt = () => router.push(`/cupom?id=${id}`);
