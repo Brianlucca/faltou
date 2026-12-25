@@ -11,10 +11,22 @@ const data = makeData({
   '2026-09': [makeItem('arroz')],
 });
 
-test('costume em 2 dos 3 últimos meses com itens, menos o que já há', () => {
+test('último mês com itens e costume em 2 dos 3 últimos, menos o que já há', () => {
   const { items, monthsUsed } = findMissing(data, '2026-09');
   expect(monthsUsed).toEqual(['2026-08', '2026-06', '2026-05']);
-  expect(items.map((item) => [item.name, item.frequency, item.unitCents])).toEqual([['Café', 3, 900]]);
+  expect(items.map((item) => [item.name, item.frequency, item.unitCents])).toEqual([
+    ['Café', 3, 900],
+    ['Leite', 1, 100],
+  ]);
+});
+
+test('o que veio só no mês anterior também falta', () => {
+  const data = makeData({
+    '2026-10': [makeItem('Mingau')],
+    '2026-11': [makeItem('Feijão')],
+    '2026-12': [makeItem('Leite')],
+  });
+  expect(findMissing(data, '2026-12').items.map((item) => item.name)).toEqual(['Feijão']);
 });
 
 test('com um só mês anterior mostra tudo dele', () => {

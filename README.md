@@ -40,7 +40,7 @@ Segue o tema do aparelho.
 - Várias compras por mês, com nome opcional; dá para finalizar, reabrir e lançar um mês passado.
 - Itens com quantidade, unidade (un, kg, g, L, mL, pct, cx, dz) e preço opcional.
 - Sugestões a partir do que você já comprou e o último preço pago.
-- **O que faltou:** compara com até três meses anteriores. "Peguei" adiciona o item; "Este mês não" tira o aviso daquele mês.
+- **O que faltou:** compara com o último mês com compra e com o que se repete nos três anteriores. "Peguei" adiciona o item; "Este mês não" tira o aviso daquele mês.
 - **Comparar meses:** diferença de total, itens que só aparecem em um dos dois e preço médio.
 - Leitura de código de barras para preencher o nome do produto (o preço você digita).
 - Funciona sem internet e sem conta: os dados ficam no aparelho.

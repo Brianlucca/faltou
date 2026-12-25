@@ -97,7 +97,7 @@ Para não digitar. Entra pelo botão **Câmera** ao lado de "Adicionar item" (e 
 ## Faltou
 - Alternador no topo: mês passado ou mês atual. Aberta pelo aviso da compra, mostra o mês atual; aberta pelo Início, mostra o mês passado. "Peguei" e "Este mês não" só no mês atual.
 - O alvo é o mês escolhido; a janela são os 3 meses com compra anteriores a ele.
-- Entra quem apareceu em pelo menos 2 deles e não está no mês alvo **[S]**. Com só 1 mês anterior, mostra tudo dele que ainda não está no alvo.
+- Entra o que está no último mês com compra antes do alvo, mais o que apareceu em pelo menos 2 dos 3, desde que não esteja no mês alvo.
 - "Peguei" abre a folha preenchida com o último preço. "Este mês não" esconde o item só neste mês, com desfazer.
 - Mesmo item = mesmo nome ignorando maiúsculas, acentos e espaços. Nomes de cupom vêm abreviados ("ARROZ T1 5KG"): na revisão dá para ligar a um item já conhecido, e o app lembra.
 
