@@ -26,6 +26,7 @@ import { useUndo } from '@/shared/hooks/useUndo';
 const SAVE_FAILED = 'Não consegui salvar no aparelho. Tente de novo.';
 
 export function ListTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => void }) {
+  'use no memo';
   const { update } = useData();
   const { notice, show } = useUndo();
   const colors = useColors();

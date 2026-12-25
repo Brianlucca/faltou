@@ -7,6 +7,7 @@ import type { Purchase } from '@/domain/types';
 import { plural, purchaseDate } from '@/shared/lib/format';
 
 export function PurchaseRow({ purchase }: { purchase: Purchase }) {
+  'use no memo';
   const { items } = purchase;
   return (
     <Pressable

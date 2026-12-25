@@ -60,6 +60,7 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
   const fresh = receiver ? undefined : first;
   const receiverId = receiver?.id ?? first.id;
   const receiverName = purchaseName(receiver ?? addPurchase(data, first).purchases[first.id]!);
+  const shortName = receiverName.length > 24 ? `${receiverName.slice(0, 23).trimEnd()}…` : receiverName;
   const reopening = isFinished(receiver);
   const actions = useItemActions(receiverId, fresh, reopening);
   const { items, monthsUsed } = findMissing(data, target);
@@ -121,15 +122,16 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
             <View className="gap-1.5">
               <Text className="text-caption text-muted">
                 {reopening
-                  ? `“Peguei” reabre ${receiverName} e adiciona nela.`
-                  : `“Peguei” adiciona em ${receiverName}${fresh ? ', uma compra nova' : ''}.`}
+                  ? `“Peguei” reabre ${shortName} e adiciona nela.`
+                  : `“Peguei” adiciona em ${shortName}${fresh ? ', uma compra nova' : ''}.`}
                 {purchases.length > 0 ? ' Toque para trocar:' : ''}
               </Text>
               {purchases.length > 0 && (
-                <View className="flex-row flex-wrap gap-2">
-                  {purchases.map((purchase) => (
+                <ScrollView horizontal className="grow-0" contentContainerClassName="gap-2">
+                  {[...purchases].reverse().map((purchase) => (
                     <Chip
                       key={purchase.id}
+                      truncate
                       label={`${purchaseName(purchase)}${isFinished(purchase) ? ' · finalizada' : ''}`}
                       selected={purchase.id === receiver?.id}
                       onPress={() =>
@@ -142,7 +144,7 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
                   {!data.purchases[first.id] && (
                     <Chip label="Nova compra" selected={!receiver} onPress={() => setChosen(first.id)} />
                   )}
-                </View>
+                </ScrollView>
               )}
             </View>
           )}
@@ -165,8 +167,8 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
       ) : (
         <ScrollView refreshControl={refresh} contentContainerClassName="gap-2.5 px-4 pb-2">
           <Text className="text-body text-ink">
-            <Text className="font-bold text-missing">{plural(items.length, 'item', 'itens')}</Text> do costume{' '}
-            {items.length === 1 ? 'não está' : 'não estão'} em {monthName(target)}. Juntos, cerca de{' '}
+            <Text className="font-bold text-missing">{plural(items.length, 'item', 'itens')}</Text> que você costuma levar ou levou em{' '}
+            {monthName(monthsUsed[0]!)} {items.length === 1 ? 'não está' : 'não estão'} em {monthName(target)}. Juntos, cerca de{' '}
             <Text className="font-bold">{formatCents(estimate)}</Text>.
           </Text>
           {monthsUsed.length === 1 && (
@@ -188,7 +190,7 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
       {reopenAsk && (
         <Dialog
           title={`Reabrir ${purchaseName(reopenAsk)}?`}
-          message="Ela está finalizada. Ela reabre quando o item for adicionado; finalize de novo quando terminar."
+          message="Está finalizada e reabre quando o item for adicionado. Depois, finalize de novo."
           onClose={() => setReopenAsk(null)}>
           <Button
             label="Reabrir e usar"
