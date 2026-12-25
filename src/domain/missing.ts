@@ -29,6 +29,8 @@ function latestByKey(items: Item[]): Map<string, Item> {
 export function findMissing(data: Data, target: MonthKey): Missing {
   const monthsUsed = windowBefore(data, target);
   const habits = new Map<string, MissingItem>();
+  const last = monthsUsed[0];
+  const recent = new Set(last ? monthItems(data, last).map((item) => itemKey(item.name)) : []);
 
   for (const month of monthsUsed) {
     for (const [key, { name, quantityMilli, unit, unitCents }] of latestByKey(monthItems(data, month))) {
@@ -44,7 +46,7 @@ export function findMissing(data: Data, target: MonthKey): Missing {
   ]);
   const minimum = Math.min(2, monthsUsed.length);
   const items = [...habits.values()]
-    .filter((habit) => habit.frequency >= minimum && !excluded.has(habit.key))
+    .filter((habit) => (habit.frequency >= minimum || recent.has(habit.key)) && !excluded.has(habit.key))
     .sort((a, b) => b.frequency - a.frequency || a.name.localeCompare(b.name, 'pt-BR'));
 
   return { items, monthsUsed };
