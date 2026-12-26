@@ -28,7 +28,6 @@ export function MoneyField({ cents, onChange, placeholder = 'sem preço', ...fie
       onChangeText={change}
       keyboardType="number-pad"
       placeholder={placeholder}
-      caretHidden
     />
   );
 }

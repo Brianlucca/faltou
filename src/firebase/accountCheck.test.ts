@@ -15,6 +15,7 @@ jest.mock('./client', () => ({
 }));
 jest.mock('./sync', () => ({ syncData: jest.fn(async () => false) }));
 jest.mock('./listSync', () => ({ syncList: jest.fn(async () => false) }));
+jest.mock('./pairsSync', () => ({ syncPairs: jest.fn(async () => false) }));
 jest.mock('firebase/auth', () => ({ signOut: jest.fn(async () => undefined) }));
 jest.mock('firebase/firestore', () => ({ collection: jest.fn(), doc: jest.fn(), onSnapshot: jest.fn(() => () => undefined) }));
 

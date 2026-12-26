@@ -24,6 +24,7 @@ jest.mock('./client', () => ({
 }));
 jest.mock('./sync', () => ({ syncData: jest.fn(async () => false) }));
 jest.mock('./listSync', () => ({ syncList: jest.fn(async () => false) }));
+jest.mock('./pairsSync', () => ({ syncPairs: jest.fn(async () => false) }));
 jest.mock('firebase/auth', () => ({
   EmailAuthProvider: { credential: jest.fn(() => ({})) },
   reauthenticateWithCredential: jest.fn(async () => undefined),

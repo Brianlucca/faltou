@@ -13,9 +13,9 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
     text: 'Abra uma compra e toque em "Adicionar item". O botão "Câmera" lê a etiqueta ou o código de barras.',
   },
   {
-    icon: 'edit-2',
-    title: 'Errou? É só tocar',
-    text: 'Toque em cima de um item para mudar nome, quantidade ou preço. Arraste o item para o lado para apagar.',
+    icon: 'move',
+    title: 'Arraste para os lados',
+    text: 'Na compra e na lista, arraste o item para a direita para editar ou para a esquerda para apagar.',
   },
   {
     icon: 'maximize',
@@ -25,17 +25,22 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'target',
     title: 'Controle o gasto',
-    text: 'Toque no preço grande, embaixo da compra, para dizer até quanto quer gastar. Depois toque em "Finalizar compra".',
+    text: 'Toque no preço grande para dizer até quanto quer gastar. Ao tocar em "Finalizar compra", você vê o resumo dela.',
   },
   {
     icon: 'list',
     title: 'Faça sua lista',
-    text: 'Na aba "Lista", anote o que precisa comprar antes de sair de casa.',
+    text: 'Anote na aba "Lista". Com a compra pronta, "Usar como lista do mês que vem" põe os itens dela lá.',
   },
   {
-    icon: 'settings',
-    title: 'Do seu jeito',
-    text: 'Na engrenagem você muda as cores, entra na conta e pode ver este tutorial de novo.',
+    icon: 'tag',
+    title: 'Compare os preços',
+    text: 'Em "Preços", veja o que subiu ou baixou. Produto com dois nomes? Abra e use "Juntar com outro nome". Para desfazer, "Separar".',
+  },
+  {
+    icon: 'help-circle',
+    title: 'Ficou em dúvida?',
+    text: 'O "?" explica a parte onde ele aparece. Na engrenagem você muda as cores, entra na conta e vê este tutorial de novo.',
   },
 ];
 

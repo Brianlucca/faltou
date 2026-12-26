@@ -12,14 +12,15 @@ type Props = {
   full?: boolean;
   header?: ReactNode;
   footer?: ReactNode;
+  page?: string;
 };
 
-export function Sheet({ onClose, children, full, header, footer }: Props) {
+export function Sheet({ onClose, children, full, header, footer, page }: Props) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const keyboard = useKeyboardVisible();
   const locked = use(LockedContext);
-  const bottomSpace = keyboard ? 8 : insets.bottom + 8;
+  const bottomSpace = keyboard ? 8 : insets.bottom + 16;
 
   return (
     <Modal
@@ -32,11 +33,12 @@ export function Sheet({ onClose, children, full, header, footer }: Props) {
       {full ? (
         children
       ) : (
-        <KeyboardAvoidingView behavior="padding" className="flex-1">
-          <Pressable accessibilityLabel="Fechar" onPress={onClose} className="flex-1 bg-black/45" style={{ minHeight: insets.top }} />
+        <KeyboardAvoidingView behavior="padding" className="flex-1 bg-black/45">
+          <Pressable accessibilityLabel="Fechar" onPress={onClose} className="flex-1" style={{ minHeight: insets.top }} />
           <View className="shrink rounded-t-sheet bg-surface">
             {header && <View className="px-4 pb-2.5 pt-2">{header}</View>}
             <ScrollView
+              key={page}
               keyboardShouldPersistTaps="handled"
               contentContainerClassName={`gap-2.5 px-4 ${header ? '' : 'pt-2'}`}>
               {children}

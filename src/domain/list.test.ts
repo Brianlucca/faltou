@@ -4,8 +4,11 @@ import {
   clearDone,
   listEntries,
   mergeList,
+  nameTaken,
   readList,
   removeEntry,
+  renameEntry,
+  revertList,
   restoreEntry,
   sameList,
   setEntryDone,
@@ -110,4 +113,19 @@ test('a lista salva no aparelho é lida de volta', () => {
   expect(readData(JSON.parse(JSON.stringify(data)))).toEqual({ data, lossless: true });
   expect(readData({ version: 2, purchases: {}, list: { cafe: { id: 'cafe' } } }).lossless).toBe(false);
   expect(readList({ cafe: 1 }).unreadable).toEqual({ cafe: 1 });
+});
+
+test('editar um item mantém marcado, posição e permite desfazer', () => {
+  let before = addEntry(addEntry(emptyData(), 'Arroz', 1), 'Leite', 2);
+  before = setEntryDone(before, 'arroz', true, 3);
+
+  const after = renameEntry(before, 'arroz', 'Feijão', 4);
+  const shown = (data: typeof after) => listEntries(data).map(({ name, done }) => [name, done]);
+
+  expect(shown(after)).toEqual([['Leite', false], ['Feijão', true]]);
+  expect(shown(revertList(after, before, after, 5))).toEqual([['Leite', false], ['Arroz', true]]);
+  expect(shown(renameEntry(before, 'leite', 'Leites', 4))).toContainEqual(['Leites', false]);
+  expect(renameEntry(before, 'leite', 'arroz', 4)).toBe(before);
+  expect(nameTaken(before, 'leite', 'arroz')).toBe(true);
+  expect(mergeList(before.list, after.list).arroz?.deleted).toBe(true);
 });
