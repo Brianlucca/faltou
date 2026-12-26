@@ -26,9 +26,12 @@ type Props = {
   onEdit?: () => void;
   peek?: boolean;
   onPeeked?: () => void;
+  deleteLabel?: string;
+  deleteIcon?: IconName;
 };
 
-export function SwipeRow({ children, onDelete, onEdit, peek, onPeeked }: Props) {
+export function SwipeRow(props: Props) {
+  const { children, onDelete, onEdit, peek, onPeeked, deleteLabel = 'Apagar', deleteIcon = 'trash-2' } = props;
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const offset = useSharedValue(0);
@@ -40,7 +43,8 @@ export function SwipeRow({ children, onDelete, onEdit, peek, onPeeked }: Props) 
     const timer = setTimeout(() => {
       const show = (to: number) =>
         withSequence(withTiming(to, { duration: 260 }), withDelay(700, withTiming(0, { duration: 220 })));
-      offset.set(withSequence(show(PEEK), withDelay(150, show(-PEEK))));
+      const sides = [canEdit && PEEK, canDelete && -PEEK].filter((to) => to !== false);
+      offset.set(withSequence(...sides.map((to, index) => withDelay(index * 150, show(to)))));
       onPeeked?.();
     }, 600);
     return () => clearTimeout(timer);
@@ -80,7 +84,7 @@ export function SwipeRow({ children, onDelete, onEdit, peek, onPeeked }: Props) 
   return (
     <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} layout={LinearTransition.duration(200)}>
       {canEdit && <Behind offset={offset} side={1} icon="edit-2" label="Editar" />}
-      {canDelete && <Behind offset={offset} side={-1} icon="trash-2" label="Apagar" />}
+      {canDelete && <Behind offset={offset} side={-1} icon={deleteIcon} label={deleteLabel} />}
       <GestureDetector gesture={pan} touchAction="pan-y">
         <Animated.View style={moving}>
           <View className="bg-bg">{children}</View>

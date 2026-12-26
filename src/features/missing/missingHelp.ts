@@ -2,23 +2,36 @@ import type { HelpTopic } from '@/shared/ui/HelpButton';
 
 export const MISSING_HELP: HelpTopic[] = [
   {
+    icon: 'repeat',
     title: 'O que é “do costume”',
-    text: 'O que entrou em pelo menos 2 dos seus 3 últimos meses com compra, ou no mais recente deles. Com um mês só, vale tudo dele.',
+    lines: ['Entrou em pelo menos 2 dos 3 últimos meses com compra, ou no mais recente.', 'Com um mês só, vale tudo dele.'],
   },
   {
+    icon: 'plus',
     title: 'Peguei',
-    text: 'Você confere quantidade e preço, e o item entra na compra escolhida embaixo.',
+    lines: ['Confira quantidade e preço.', 'O item entra na compra escolhida embaixo.'],
   },
   {
-    title: 'Pôr na lista',
-    text: 'No menu do item (três pontos); em outros meses, é um botão na linha. Anota o item na Lista para comprar depois, sem criar uma segunda linha para o mesmo produto. Ele só sai do Faltou quando entra em uma compra.',
-  },
-  {
-    title: 'Juntar com outro nome',
-    text: 'No menu do item. Para quando o mesmo produto foi anotado com dois nomes. Você escolhe o outro e confirma: preços dos meses anteriores e costume passam a contar juntos. Nada é duplicado na compra.',
-  },
-  {
+    icon: 'slash',
     title: 'Este mês não',
-    text: 'No menu do item. Tira o item do Faltou só neste mês.',
+    lines: ['Arraste o item para a esquerda, ou use o menu “…”.', 'Ele sai só neste mês, e dá para desfazer.'],
+  },
+  {
+    icon: 'list',
+    title: 'Pôr na lista',
+    lines: [
+      'Anota na Lista para comprar depois, sem duplicar.',
+      'Fica no Faltou até entrar em uma compra.',
+      'Está no menu “…”. Em outros meses, é um botão na linha.',
+    ],
+  },
+  {
+    icon: 'link',
+    title: 'Juntar com outro nome',
+    lines: [
+      'Para o mesmo produto anotado com dois nomes. Está no menu “…”.',
+      'Escolha o outro e confirme: preços e costume contam juntos.',
+      'Nada é duplicado na compra.',
+    ],
   },
 ];

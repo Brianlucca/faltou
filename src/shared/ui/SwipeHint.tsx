@@ -2,13 +2,19 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Icon } from './Icon';
 
-export function SwipeHint({ onDismiss }: { onDismiss: () => void }) {
+type Props = { onDismiss: () => void; text?: string; label?: string };
+
+export function SwipeHint({
+  onDismiss,
+  text = 'Arraste: → editar · ← apagar',
+  label = 'Dica: arraste um item para a direita para editar, ou para a esquerda para apagar',
+}: Props) {
   return (
     <View className="flex-row items-center justify-between gap-2">
       <Text
-        accessibilityLabel="Dica: arraste um item para a direita para editar, ou para a esquerda para apagar"
+        accessibilityLabel={label}
         className="flex-1 text-caption text-muted">
-        Arraste: → editar · ← apagar
+        {text}
       </Text>
       <Pressable
         accessibilityRole="button"

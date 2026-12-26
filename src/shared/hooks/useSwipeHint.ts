@@ -1,21 +1,21 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
-import { loadSwipeHint, saveSwipeHint, type SwipeHintState } from '@/storage/swipeHint';
+import { loadSwipeHint, saveSwipeHint, SWIPE_HINT_KEY, type SwipeHintState } from '@/storage/swipeHint';
 
 const MAX_PEEKS = 3;
 
-let state: SwipeHintState | undefined;
-let loading = false;
+const states: Record<string, SwipeHintState> = {};
+const loading = new Set<string>();
 const listeners = new Set<() => void>();
 
-function set(next: SwipeHintState) {
-  state = next;
+function set(key: string, next: SwipeHintState) {
+  states[key] = next;
   listeners.forEach((listener) => listener());
 }
 
-function change(next: SwipeHintState) {
-  set(next);
-  saveSwipeHint(next).catch(() => {});
+function change(key: string, next: SwipeHintState) {
+  set(key, next);
+  saveSwipeHint(key, next).catch(() => {});
 }
 
 function subscribe(listener: () => void) {
@@ -25,19 +25,18 @@ function subscribe(listener: () => void) {
   };
 }
 
-const snapshot = () => state;
-
-export function useSwipeHint() {
+export function useSwipeHint(key = SWIPE_HINT_KEY) {
+  const snapshot = () => states[key];
   const current = useSyncExternalStore(subscribe, snapshot, snapshot);
   const [peeked, setPeeked] = useState(false);
 
   useEffect(() => {
-    if (state || loading) return;
-    loading = true;
-    loadSwipeHint()
-      .then(set)
-      .catch(() => set({ dismissed: false, peeks: 0 }));
-  }, []);
+    if (states[key] || loading.has(key)) return;
+    loading.add(key);
+    loadSwipeHint(key)
+      .then((saved) => set(key, saved))
+      .catch(() => set(key, { dismissed: false, peeks: 0 }));
+  }, [key]);
 
   const visible = !!current && !current.dismissed;
 
@@ -46,10 +45,12 @@ export function useSwipeHint() {
     peek: visible && !peeked && current.peeks < MAX_PEEKS,
     onPeeked: () => {
       setPeeked(true);
-      if (state) change({ ...state, peeks: state.peeks + 1 });
+      const state = states[key];
+      if (state) change(key, { ...state, peeks: state.peeks + 1 });
     },
     dismiss: () => {
-      if (state) change({ ...state, dismissed: true });
+      const state = states[key];
+      if (state) change(key, { ...state, dismissed: true });
     },
   };
 }

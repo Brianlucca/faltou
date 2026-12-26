@@ -141,7 +141,7 @@ export function sizeOfItem(data: Data, name: string, unit: Unit): string {
   return productFinder(data)(name, unit).split('|')[2]!;
 }
 
-export type Cheaper = { key: string; name: string; unit: Unit; differenceCents: number; market?: string };
+export type Cheaper = { key: string; name: string; unit: Unit; differenceCents: number; market?: string; here?: boolean };
 
 type Offer = { name: string; unit: Unit; unitCents: number; market?: string };
 
@@ -197,6 +197,12 @@ export function cheaperByItem(data: Data, purchaseId: string): Map<string, Cheap
     const paid = { name, unit: priceUnit(unit), unitCents };
     const cheaper = cheaperOffer(key, paid, elsewhere.get(key), purchase.name);
     if (cheaper) found.set(id, cheaper);
+    const other = elsewhere.get(key);
+    if (other && other.unitCents > paid.unitCents) {
+      const market = other.market === purchase.name ? undefined : other.market;
+      const differenceCents = other.unitCents - paid.unitCents;
+      found.set(id, { key, name, unit: paid.unit, differenceCents, market, here: true });
+    }
   }
   return found;
 }

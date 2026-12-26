@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { Button } from '@/shared/ui/Button';
 import { DataGate } from '@/shared/ui/DataGate';
@@ -19,10 +20,13 @@ import { SameProductSheet } from '@/features/sameProduct/SameProductSheet';
 import { useChangePairs } from '@/features/sameProduct/useAnswer';
 import { PriceTag } from '@/shared/ui/PriceTag';
 import { Screen } from '@/shared/ui/Screen';
+import { SwipeHint } from '@/shared/ui/SwipeHint';
+import { SwipeRow } from '@/shared/ui/SwipeRow';
 import { Segmented } from '@/shared/ui/Segmented';
 import { Toast } from '@/shared/ui/Toast';
 import { useItemActions } from '@/features/purchase/useItemActions';
 import { useMonthParam } from '@/shared/hooks/useMonthParam';
+import { useSwipeHint } from '@/shared/hooks/useSwipeHint';
 import { addPurchase, createPurchase, isFinished, monthItems, openPurchase, purchaseName, purchasesOf } from '@/domain/data';
 import { itemKeys, joinPair } from '@/domain/equivalence';
 import { addNames, listEntries, revertList } from '@/domain/list';
@@ -31,6 +35,7 @@ import { formatCents, lineCents, totalCents } from '@/domain/money';
 import { monthName, previousMonth } from '@/domain/month';
 import { sameChoices, similarBought, type Choice, type Suggestion } from '@/domain/similar';
 import type { Data, MonthKey, Purchase } from '@/domain/types';
+import { MISSING_SWIPE_HINT_KEY } from '@/storage/swipeHint';
 import { useData } from '@/storage/useData';
 
 export default function MissingRoute() {
@@ -55,6 +60,7 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
   const changePairs = useChangePairs();
   const { dismissMissing, restoreMissing, update } = useData();
   const refresh = useRefresh();
+  const hint = useSwipeHint(MISSING_SWIPE_HINT_KEY);
   const [chosen, setChosen] = useState<string | null>(null);
   const [first] = useState(() => createPurchase(month));
   const purchases = purchasesOf(data, month);
@@ -82,8 +88,10 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
       await dismissMissing(month, item.key);
       setFailed(false);
       actions.show(`${item.name}: fora deste mês`, () => restoreMissing(month, item.key));
+      return true;
     } catch {
       setFailed(true);
+      return false;
     }
   };
 
@@ -186,24 +194,40 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
             </Text>
             <Text className="text-caption tabular-nums text-muted">cerca de {formatCents(estimate)}</Text>
           </View>
+          {isCurrent && hint.visible && (
+            <SwipeHint
+              text="Arraste: ← este mês não"
+              label="Dica: arraste um item para a esquerda para deixar fora deste mês"
+              onDismiss={hint.dismiss}
+            />
+          )}
           <View>
-            {items.map((item) => {
-              const match = similar.get(item.key);
-              return (
-                <MissingRow
-                  key={item.key}
-                  item={item}
-                  months={monthsUsed.length}
-                  listed={listed.has(item.key)}
-                  onList={() => putOnList(item)}
-                  onSkip={isCurrent ? () => skip(item) : undefined}
-                  onTake={isCurrent ? () => setTaking(item) : undefined}
-                  similar={match?.name}
-                  onSimilar={() => match && setAsked(match.suggestion)}
-                  onSame={choicesFor(item.key).length ? () => setJoining(item) : undefined}
-                />
-              );
-            })}
+            <LayoutAnimationConfig skipEntering>
+              {items.map((item, index) => {
+                const match = similar.get(item.key);
+                return (
+                  <SwipeRow
+                    key={item.key}
+                    onDelete={isCurrent ? () => skip(item) : undefined}
+                    deleteLabel="Este mês não"
+                    deleteIcon="slash"
+                    peek={isCurrent && !taking && index === 0 && hint.peek}
+                    onPeeked={hint.onPeeked}>
+                    <MissingRow
+                      item={item}
+                      months={monthsUsed.length}
+                      listed={listed.has(item.key)}
+                      onList={() => putOnList(item)}
+                      onSkip={isCurrent ? () => skip(item) : undefined}
+                      onTake={isCurrent ? () => setTaking(item) : undefined}
+                      similar={match?.name}
+                      onSimilar={() => match && setAsked(match.suggestion)}
+                      onSame={choicesFor(item.key).length ? () => setJoining(item) : undefined}
+                    />
+                  </SwipeRow>
+                );
+              })}
+            </LayoutAnimationConfig>
           </View>
         </ScrollView>
       )}
