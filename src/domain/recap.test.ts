@@ -100,15 +100,17 @@ describe('cheaperElsewhere', () => {
 });
 
 describe('cheaperByItem', () => {
-  it('marks only the items that another purchase of the month beat, open or finished', () => {
+  it('marks which side paid less against another purchase of the month', () => {
     const paid = item('Arroz', 900);
+    const salt = item('Sal', 200);
     const data = withPurchases(
       { ...purchase('a', 1, [item('Arroz', 600), item('Sal', 300)], 'Extra'), finished: { at: 5, done: true } },
-      purchase('b', 2, [paid, item('Sal', 200)]),
+      purchase('b', 2, [paid, salt]),
     );
 
     expect([...cheaperByItem(data, 'b')]).toEqual([
       [paid.id, { key: 'arroz|un', name: 'Arroz', unit: 'un', differenceCents: 300, market: 'Extra' }],
+      [salt.id, { key: 'sal|un', name: 'Sal', unit: 'un', differenceCents: 100, market: 'Extra', here: true }],
     ]);
   });
 });

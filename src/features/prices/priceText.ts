@@ -41,9 +41,10 @@ function placeText(market?: string): string {
   return `${FEMININE.test(market) ? 'na' : 'no'} ${market}`;
 }
 
-export function cheaperNote({ unit, differenceCents, market }: Cheaper): string {
+export function cheaperNote({ unit, differenceCents, market, here }: Cheaper): string {
   const per = unit === 'kg' || unit === 'L' ? `/${unit}` : '';
-  return `${formatCents(differenceCents)}${per} mais barato ${placeText(market)}`;
+  const amount = `${formatCents(differenceCents)}${per} mais barato`;
+  return here ? `Aqui: ${amount} que ${placeText(market)}` : `${amount} ${placeText(market)}`;
 }
 
 export function cheaperText(cheaper: Cheaper): string {
