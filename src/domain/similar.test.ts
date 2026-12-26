@@ -225,3 +225,15 @@ it('flags the choices that look like the product, also through a joined name', (
 
   expect(similar.map(({ name }) => name)).toEqual(['saco lixo brasileirinho']);
 });
+
+describe('sameChoices together', () => {
+  it('marks a name that shares a purchase with the open one', () => {
+    const data = makeData({ '2026-12': [item('sc lixo'), item('saco de lixo')] });
+    expect(sameChoices(data)('sc lixo')[0]?.together).toBe(true);
+  });
+
+  it('leaves names from different purchases unmarked', () => {
+    const data = apart(item('sc lixo'), item('saco de lixo'));
+    expect(sameChoices(data)('sc lixo')[0]?.together).toBe(false);
+  });
+});

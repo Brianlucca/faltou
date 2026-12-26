@@ -57,9 +57,14 @@ export function useSamePicker({ name, choices, onPick, onClose, back }: Props) {
     <View className="gap-3">
       <Text accessibilityLiveRegion="polite" className="text-body text-ink">
         Juntar “{displayName(name)}” com “{displayName(pending.name)}”? O preço dos meses anteriores e o costume passam a
-        contar juntos. Nada é duplicado na compra.
+        contar juntos. {pending.together ? 'Os dois continuam na compra, como estão.' : 'Nada é duplicado na compra.'}
       </Text>
-      <Button label="Juntar" icon="link" onPress={() => onPick(pending)} />
+      {pending.together && (
+        <Text accessibilityRole="alert" className="text-body font-bold text-missing">
+          Os dois aparecem na mesma compra. Junte só se forem o mesmo produto escrito de dois jeitos.
+        </Text>
+      )}
+      <Button label={pending.together ? 'Juntar mesmo assim' : 'Juntar'} icon="link" onPress={() => onPick(pending)} />
       <Button label="Cancelar" variant="ghost" onPress={() => setPending(null)} />
     </View>
   );
