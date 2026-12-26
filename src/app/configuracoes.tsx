@@ -12,7 +12,7 @@ import { ThemeSetting } from '@/features/settings/ThemeSetting';
 import { showTutorial } from '@/features/onboarding/tutorialState';
 import { UpdateNotice } from '@/shared/ui/UpdateNotice';
 
-const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL || 'https://faltou-site.vercel.app/';
+const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL || 'https://faltouapp.com.br/';
 
 export default function Settings() {
   return (
