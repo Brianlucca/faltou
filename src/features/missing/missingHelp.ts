@@ -11,14 +11,14 @@ export const MISSING_HELP: HelpTopic[] = [
   },
   {
     title: 'Pôr na lista',
-    text: 'Anota o item na Lista para comprar depois, sem criar uma segunda linha para o mesmo produto. Ele só sai do Faltou quando entra em uma compra.',
+    text: 'No menu do item (três pontos). Anota o item na Lista para comprar depois, sem criar uma segunda linha para o mesmo produto. Ele só sai do Faltou quando entra em uma compra.',
   },
   {
     title: 'Juntar com outro nome',
-    text: 'Para quando o mesmo produto foi anotado com dois nomes. Você escolhe o outro e confirma: preços dos meses anteriores e costume passam a contar juntos. Nada é duplicado na compra.',
+    text: 'No menu do item. Para quando o mesmo produto foi anotado com dois nomes. Você escolhe o outro e confirma: preços dos meses anteriores e costume passam a contar juntos. Nada é duplicado na compra.',
   },
   {
     title: 'Este mês não',
-    text: 'Tira o item do Faltou só neste mês.',
+    text: 'No menu do item. Tira o item do Faltou só neste mês.',
   },
 ];
