@@ -41,6 +41,8 @@ export type ListEntry = {
   doneBy?: string;
 };
 
+export type Pair = { id: string; a: string; b: string; same: boolean; updatedAt: number; deleted?: boolean };
+
 export type Data = {
   version: 2;
   purchases: Partial<Record<string, Purchase>>;
@@ -49,4 +51,5 @@ export type Data = {
   lastNumber?: Partial<Record<MonthKey, number>>;
   removed?: string[];
   list?: Partial<Record<string, ListEntry>>;
+  pairs?: Partial<Record<string, Pair>>;
 };
