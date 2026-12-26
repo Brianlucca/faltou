@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { formatCents, lineCents } from '@/domain/money';
 import type { ItemDraft } from '@/domain/types';
+import { displayName } from '@/shared/lib/displayName';
 import { describeLine } from '@/shared/lib/format';
 import { Icon } from '@/shared/ui/Icon';
 
@@ -16,9 +17,9 @@ export function ReviewRow({ row, onToggle, onEdit }: Props) {
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: row.checked }}
-        accessibilityLabel={row.name}
+        accessibilityLabel={displayName(row.name)}
         onPress={onToggle}
-        className="h-touch w-10 items-center justify-center">
+        className="h-touch w-touch items-center justify-center">
         <View
           className={`h-7 w-7 items-center justify-center rounded-tag border-2 ${row.checked ? 'border-primary bg-primary' : 'border-field'}`}>
           {row.checked && <Icon name="check" tone="onPrimary" size={18} />}
@@ -26,7 +27,7 @@ export function ReviewRow({ row, onToggle, onEdit }: Props) {
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityHint="Corrigir linha" onPress={onEdit} className="min-h-touch flex-1 flex-row items-center gap-3">
         <View className="flex-1">
-          <Text className="text-item font-semibold text-ink">{row.name}</Text>
+          <Text className="text-item font-semibold text-ink">{displayName(row.name)}</Text>
           <Text className="text-caption tabular-nums text-muted">{describeLine(row)}</Text>
           {row.doubtful && <Text className="text-caption text-missing">Confira esta linha</Text>}
         </View>
