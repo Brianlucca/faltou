@@ -102,7 +102,12 @@ export function SameProductSheet({ suggestions, onClose, onAnswered }: Props) {
             <Text className="text-caption font-bold text-primary">é o mesmo que</Text>
           </View>
           <CandidateCard position="Segundo" candidate={current.second} />
-          <Text className="text-caption text-muted">Se for o mesmo, o preço dos meses anteriores e o costume passam a contar juntos. Nada é duplicado na compra.</Text>
+          <Text className="text-caption text-muted">Se for o mesmo, o preço dos meses anteriores e o costume passam a contar juntos. {current.together ? 'Os dois continuam na compra, como estão.' : 'Nada é duplicado na compra.'}</Text>
+          {current.together && (
+            <Text accessibilityRole="alert" className="text-body font-bold text-missing">
+              Os dois aparecem na mesma compra. Diga que é o mesmo só se for um produto escrito de dois jeitos.
+            </Text>
+          )}
           <TextLink label="Decidir depois" onPress={later} />
         </>
       )}
