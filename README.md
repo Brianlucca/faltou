@@ -19,6 +19,9 @@ No mercado é fácil perder a conta do total e, já em casa, descobrir que o caf
     <td align="center"><img src="docs/prints/comparar.png" width="240" alt="Comparação entre os totais e itens de dois meses"><br><sub>Comparar meses</sub></td>
     <td align="center"><img src="docs/prints/configuracoes.png" width="240" alt="Configurações com tema, paletas de cores e conta"><br><sub>Configurações</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/prints/precos.png" width="240" alt="Tela Preços com o que subiu e o que baixou"><br><sub>Preços</sub></td>
+  </tr>
 </table>
 
 ### Tema escuro
