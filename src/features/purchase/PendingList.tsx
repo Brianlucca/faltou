@@ -1,6 +1,7 @@
 import { ScrollView, Text, View } from 'react-native';
 
 import type { ListEntry } from '@/domain/types';
+import { displayName } from '@/shared/lib/displayName';
 import { Chip } from '@/shared/ui/Chip';
 
 type Props = { entries: ListEntry[]; onPick: (name: string) => void };
@@ -14,7 +15,7 @@ export function PendingList({ entries, onPick }: Props) {
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-4">
         {entries.map((entry) => (
-          <Chip key={entry.id} label={entry.name} onPress={() => onPick(entry.name)} />
+          <Chip key={entry.id} label={displayName(entry.name)} onPress={() => onPick(entry.name)} />
         ))}
       </ScrollView>
     </View>

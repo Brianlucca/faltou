@@ -7,6 +7,7 @@ import {
   purchaseName,
   removePurchase,
   renamePurchase,
+  reopenPurchase,
   restorePurchase,
   setBudget,
   unhidePurchase,
@@ -30,7 +31,9 @@ import { Sheet } from '@/shared/ui/Sheet';
 
 type Step = 'menu' | 'budget' | 'confirm';
 
-export function PurchaseOptions({ purchase, onClose }: { purchase: Purchase; onClose: () => void }) {
+type Props = { purchase: Purchase; onClose: () => void };
+
+export function PurchaseOptions({ purchase, onClose }: Props) {
   const { update } = useData();
   const { user } = useAuth();
   const [name, setName] = useState(purchase.name ?? '');
@@ -57,6 +60,10 @@ export function PurchaseOptions({ purchase, onClose }: { purchase: Purchase; onC
       setStep('menu');
     }
   };
+  const reopen = () =>
+    update((data) => reopenPurchase(data, id))
+      .then(onClose)
+      .catch(() => setError('Não consegui salvar no aparelho. Tente de novo.'));
   const share = () => shareText(purchaseText(purchase)).catch(() => setError('Não consegui compartilhar aqui.'));
 
   if (step === 'confirm') {
@@ -103,10 +110,10 @@ export function PurchaseOptions({ purchase, onClose }: { purchase: Purchase; onC
   return (
     <Sheet onClose={onClose} header={header}>
       <Field
-        label="Nome (opcional)"
+        label="Nome do mercado (opcional)"
         value={name}
         onChangeText={setName}
-        placeholder={`Compra ${purchase.number}`}
+        placeholder="Ex.: mercado do bairro"
         maxLength={40}
         returnKeyType="done"
       />
@@ -114,6 +121,7 @@ export function PurchaseOptions({ purchase, onClose }: { purchase: Purchase; onC
       <Button label="Salvar nome" onPress={rename} />
       <Button label={(isFinished(purchase) && leftoverText(purchase)) || budgetText(purchase)} icon="target" variant="ghost" onPress={() => setStep('budget')} />
       {items.length > 0 && <Button label="Compartilhar resumo" icon="share-2" variant="ghost" onPress={share} />}
+      {isFinished(purchase) && <Button label="Reabrir compra" icon="rotate-ccw" variant="ghost" onPress={reopen} />}
       <Button label="Excluir compra" icon="trash-2" variant="danger" onPress={() => setStep('confirm')} />
     </Sheet>
   );

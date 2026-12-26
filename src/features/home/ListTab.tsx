@@ -3,7 +3,17 @@ import { ScrollView, Text, TextInput, View, type TextInputInstance } from 'react
 
 import { LayoutAnimationConfig } from 'react-native-reanimated';
 
-import { addEntry, clearDone, listEntries, removeEntry, restoreEntry, setEntryDone } from '@/domain/list';
+import {
+  addEntry,
+  clearDone,
+  listEntries,
+  nameTaken,
+  removeEntry,
+  renameEntry,
+  restoreEntry,
+  revertList,
+  setEntryDone,
+} from '@/domain/list';
 import { monthKeyOf } from '@/domain/month';
 import { listText } from '@/domain/share';
 import type { Data, ListEntry } from '@/domain/types';
@@ -13,14 +23,17 @@ import { useData } from '@/storage/useData';
 import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { plural } from '@/shared/lib/format';
+import { EditEntrySheet } from './EditEntrySheet';
 import { HomeHeader, type HomeTab } from './HomeHeader';
 import { ListRow } from './ListRow';
 import { Screen } from '@/shared/ui/Screen';
+import { SwipeHint } from '@/shared/ui/SwipeHint';
 import { SwipeRow } from '@/shared/ui/SwipeRow';
 import { useColors } from '@/shared/theme/theme';
 import { Toast } from '@/shared/ui/Toast';
 import { UpdateNotice } from '@/shared/ui/UpdateNotice';
 import { useRefresh } from '@/shared/hooks/useRefresh';
+import { useSwipeHint } from '@/shared/hooks/useSwipeHint';
 import { useUndo } from '@/shared/hooks/useUndo';
 
 const SAVE_FAILED = 'Não consegui salvar no aparelho. Tente de novo.';
@@ -31,8 +44,10 @@ export function ListTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => 
   const { notice, show } = useUndo();
   const colors = useColors();
   const refresh = useRefresh();
+  const hint = useSwipeHint();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ListEntry>();
   const input = useRef<TextInputInstance>(null);
   const entries = listEntries(data);
   const done = entries.filter((entry) => entry.done);
@@ -60,6 +75,20 @@ export function ListTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => 
     const saved = await save((current) => removeEntry(current, id));
     if (saved) show(`${removed} excluído`, () => update((current) => restoreEntry(current, id)));
     return saved;
+  };
+  const rename = async (id: string, next: string) => {
+    if (nameTaken(data, id, next)) return 'Esse item já está na lista.';
+    let before = data;
+    let after = data;
+    const saved = await save((current) => {
+      before = current;
+      after = renameEntry(current, id, next);
+      return after;
+    });
+    if (!saved) return SAVE_FAILED;
+    setEditing(undefined);
+    if (after !== before) show('Item alterado', () => update((current) => revertList(current, before, after)));
+    return null;
   };
   const clear = async () => {
     const ids = done.map((entry) => entry.id);
@@ -124,13 +153,24 @@ export function ListTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => 
             {plural(entries.length - done.length, 'item para comprar', 'itens para comprar')}
             {done.length > 0 && ` · ${plural(done.length, 'comprado', 'comprados')}`}
           </Text>
+          {hint.visible && (
+            <View className="pl-4 pr-1">
+              <SwipeHint onDismiss={hint.dismiss} />
+            </View>
+          )}
           <LayoutAnimationConfig skipEntering>
-            {entries.map((entry) => (
-              <SwipeRow key={entry.id} onDelete={() => remove(entry)}>
+            {entries.map((entry, index) => (
+              <SwipeRow
+                key={entry.id}
+                onDelete={() => remove(entry)}
+                onEdit={() => setEditing(entry)}
+                peek={index === 0 && !editing && hint.peek}
+                onPeeked={hint.onPeeked}>
                 <View className="px-4">
                   <ListRow
                     entry={entry}
                     onToggle={() => save((current) => setEntryDone(current, entry.id, !entry.done))}
+                    onEdit={() => setEditing(entry)}
                     onDelete={() => remove(entry)}
                   />
                 </View>
@@ -143,6 +183,7 @@ export function ListTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => 
           </View>
         </ScrollView>
       )}
+      {editing && <EditEntrySheet entry={editing} onSave={rename} onClose={() => setEditing(undefined)} />}
     </Screen>
   );
 }

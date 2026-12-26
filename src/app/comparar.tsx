@@ -1,17 +1,23 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { SameProductBanner } from '@/features/sameProduct/SameProductBanner';
+import { SameProductSheet } from '@/features/sameProduct/SameProductSheet';
 import { Chip } from '@/shared/ui/Chip';
 import { DataGate } from '@/shared/ui/DataGate';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { displayName } from '@/shared/lib/displayName';
 import { formatQuantity, monthTitle } from '@/shared/lib/format';
 import { Header } from '@/shared/ui/Header';
 import { Screen } from '@/shared/ui/Screen';
 import { compareItems, type ComparedItem } from '@/domain/compare';
 import { monthItems, monthsOf } from '@/domain/data';
+import { itemKeys } from '@/domain/equivalence';
 import { formatCents } from '@/domain/money';
 import { monthName } from '@/domain/month';
+import { itemKey } from '@/domain/normalize';
+import { suggestPairs } from '@/domain/similar';
 import type { Data, MonthKey } from '@/domain/types';
 
 export default function CompareRoute() {
@@ -22,6 +28,8 @@ function CompareScreen({ data }: { data: Data }) {
   const months = monthsOf(data).filter((key) => monthItems(data, key).length > 0);
   const [before, setBefore] = useState(months.at(-2));
   const [after, setAfter] = useState(months.at(-1));
+  const [asking, setAsking] = useState(false);
+  const allSuggestions = useMemo(() => suggestPairs(data), [data]);
   const header = <Header title="Comparar" onBack={() => router.back()} />;
 
   if (months.length < 2 || !before || !after) {
@@ -32,7 +40,9 @@ function CompareScreen({ data }: { data: Data }) {
     );
   }
 
-  const result = compareItems(monthItems(data, before), monthItems(data, after));
+  const result = compareItems(monthItems(data, before), monthItems(data, after), itemKeys(data));
+  const shown = new Set([...monthItems(data, before), ...monthItems(data, after)].map((item) => itemKey(item.name)));
+  const suggestions = allSuggestions.filter(({ first, second }) => shown.has(first.key) && shown.has(second.key));
 
   return (
     <Screen header={header}>
@@ -40,6 +50,7 @@ function CompareScreen({ data }: { data: Data }) {
         <Picker label="De" months={months} value={before} onChange={setBefore} />
         <Picker label="Para" months={months} value={after} onChange={setAfter} />
         <Totals before={before} after={after} result={result} />
+        <SameProductBanner count={suggestions.length} onPress={() => setAsking(true)} />
         <Section title={`Só em ${monthName(after)}`} items={result.onlyB} />
         <Section title={`Só em ${monthName(before)}`} items={result.onlyA} />
         {result.both.length > 0 && <Text className="mt-3 text-body font-bold text-muted">Nos dois</Text>}
@@ -47,6 +58,7 @@ function CompareScreen({ data }: { data: Data }) {
           <Row key={`${b.name}|${b.unit}`} name={b.name} detail={`${describe(a)}  →  ${describe(b)}`} />
         ))}
       </ScrollView>
+      {asking && <SameProductSheet suggestions={suggestions} onClose={() => setAsking(false)} />}
     </Screen>
   );
 }
@@ -80,13 +92,18 @@ function Totals({ before, after, result }: TotalsProps) {
 
   return (
     <View className="gap-1 rounded-card bg-surface p-4">
-      <Text className="text-body tabular-nums text-ink">
-        {monthTitle(before)}: {formatCents(totalA)}
-      </Text>
-      <Text className="text-body tabular-nums text-ink">
-        {monthTitle(after)}: {formatCents(totalB)}
-      </Text>
+      <Total month={before} cents={totalA} />
+      <Total month={after} cents={totalB} />
       <Text className="text-heading font-extrabold tabular-nums text-ink">{summary}</Text>
+    </View>
+  );
+}
+
+function Total({ month, cents }: { month: MonthKey; cents: number }) {
+  return (
+    <View accessible className="flex-row justify-between gap-3">
+      <Text className="flex-1 text-body text-ink">{monthTitle(month)}</Text>
+      <Text className="text-body font-bold tabular-nums text-ink">{formatCents(cents)}</Text>
     </View>
   );
 }
@@ -111,7 +128,7 @@ function Section({ title, items }: { title: string; items: ComparedItem[] }) {
 function Row({ name, detail }: { name: string; detail: string }) {
   return (
     <View className="border-b border-line py-2">
-      <Text className="text-item font-semibold text-ink">{name}</Text>
+      <Text className="text-item font-semibold text-ink">{displayName(name)}</Text>
       <Text className="text-caption tabular-nums text-muted">{detail}</Text>
     </View>
   );

@@ -1,5 +1,6 @@
 import { addItems, addPurchase, createItem, removeItem, reopenPurchase, restoreItem, setFinished } from '@/domain/data';
 import type { Item, ItemDraft, Purchase } from '@/domain/types';
+import { displayName } from '@/shared/lib/displayName';
 import { useData } from '@/storage/useData';
 import { useUndo } from '@/shared/hooks/useUndo';
 
@@ -13,7 +14,7 @@ export function useItemActions(purchaseId: string, fresh?: Omit<Purchase, 'numbe
       const base = fresh ? addPurchase(data, fresh) : data;
       return addItems(reopen ? reopenPurchase(base, purchaseId) : base, purchaseId, [item]);
     });
-    show(`${item.name} adicionado`, () =>
+    show(`${displayName(item.name)} adicionado`, () =>
       update((data) => {
         const removed = removeItem(data, purchaseId, item.id);
         return reopen ? setFinished(removed, purchaseId, true) : removed;
@@ -27,7 +28,7 @@ export function useItemActions(purchaseId: string, fresh?: Omit<Purchase, 'numbe
     } catch {
       return false;
     }
-    show(`${item.name} excluído`, () => update((data) => restoreItem(data, purchaseId, item, index)));
+    show(`${displayName(item.name)} excluído`, () => update((data) => restoreItem(data, purchaseId, item, index)));
     return true;
   };
 

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { AlertBox } from '@/shared/ui/Alert';
@@ -9,18 +9,20 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { monthTitle, plural, shortMonth } from '@/shared/lib/format';
 import { HomeHeader, type HomeTab } from '@/features/home/HomeHeader';
 import { useHomeUndo } from '@/shared/hooks/homeUndo';
-import { Icon } from '@/shared/ui/Icon';
+import { Icon, type IconName } from '@/shared/ui/Icon';
 import { ListTab } from '@/features/home/ListTab';
 import { PastMonthSheet } from '@/features/home/PastMonthSheet';
 import { PurchaseRow } from '@/features/home/PurchaseRow';
 import { Screen } from '@/shared/ui/Screen';
-import { TextLink } from '@/shared/ui/TextLink';
+import { SmallButton } from '@/shared/ui/SmallButton';
 import { Toast } from '@/shared/ui/Toast';
 import { UpdateNotice } from '@/shared/ui/UpdateNotice';
 import { useNewPurchase } from '@/features/home/useNewPurchase';
 import { useRefresh } from '@/shared/hooks/useRefresh';
 import { monthItems, monthsOf, purchasesOf } from '@/domain/data';
 import { findMissing } from '@/domain/missing';
+import { similarBought } from '@/domain/similar';
+import { similarText } from '@/features/missing/similarText';
 import { formatCents, totalCents } from '@/domain/money';
 import { monthKeyOf, monthName, previousMonth } from '@/domain/month';
 import type { Data, MonthKey } from '@/domain/types';
@@ -53,13 +55,14 @@ function PurchasesTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => vo
   const hasCurrent = months.includes(current);
   const others = months.filter((key) => key !== current);
   const comparable = months.filter((key) => monthItems(data, key).length > 0).length >= 2;
+  const priced = months.some((key) => monthItems(data, key).some((item) => !!item.unitCents));
 
   const previous = previousMonth(current);
   const missingLink = monthItems(data, previous).length ? (
     <Button
-      label={`O que faltou em ${monthName(previous)}`}
+      label={`O que faltou em ${monthName(current)}`}
       variant="ghost"
-      onPress={() => router.push(`/faltou?mes=${current}&ver=${previous}`)}
+      onPress={() => router.push(`/faltou?mes=${current}`)}
     />
   ) : null;
 
@@ -72,7 +75,11 @@ function PurchasesTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => vo
           {failed && <Text className="text-caption text-missing">Não consegui salvar no aparelho. Tente de novo.</Text>}
           {!hasCurrent && <Button label="Nova compra" icon="plus" onPress={() => start(current)} />}
           {!hasCurrent && missingLink}
-          <TextLink label="Lançar um mês passado" onPress={() => setPickingPast(true)} />
+          {months.length === 0 && (
+            <View className="rounded-card bg-surface px-3.5">
+              <ActionRow icon="calendar" label="Lançar um mês passado" onPress={() => setPickingPast(true)} />
+            </View>
+          )}
         </>
       }>
       <UpdateNotice className="mx-4 mb-2" />
@@ -91,11 +98,15 @@ function PurchasesTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => vo
       ) : (
         <ScrollView refreshControl={refresh} contentContainerClassName="px-4 pb-2">
           {hasCurrent && (
-            <CurrentCard data={data} month={current}>
+            <CurrentCard data={data} month={current} priced={priced}>
               <Button label="Nova compra" icon="plus" className="mt-2" onPress={() => start(current)} />
-              {findMissing(data, current).items.length === 0 && missingLink}
             </CurrentCard>
           )}
+          <View className="mt-3 rounded-card bg-surface px-3.5">
+            {comparable && <ActionRow icon="bar-chart-2" label="Comparar meses" onPress={() => router.push('/comparar')} />}
+            {priced && !hasCurrent && <ActionRow icon="tag" label="Preços" onPress={() => router.push('/precos')} />}
+            <ActionRow icon="calendar" label="Lançar um mês passado" onPress={() => setPickingPast(true)} />
+          </View>
           {others.map((key) => (
             <MonthSection
               key={key}
@@ -105,9 +116,6 @@ function PurchasesTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => vo
               onNew={() => start(key)}
             />
           ))}
-          {comparable && (
-            <Button label="Comparar meses" icon="bar-chart-2" variant="ghost" className="mt-4" onPress={() => router.push('/comparar')} />
-          )}
         </ScrollView>
       )}
       {pickingPast && (
@@ -124,9 +132,23 @@ function PurchasesTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => vo
   );
 }
 
-function CurrentCard({ data, month, children }: { data: Data; month: MonthKey; children: React.ReactNode }) {
+function ActionRow({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} className="min-h-touch flex-row items-center gap-3 active:opacity-70">
+      <Icon name={icon} tone="primary" size={20} />
+      <Text className="flex-1 text-body text-ink">{label}</Text>
+      <Icon name="chevron-right" tone="muted" size={18} />
+    </Pressable>
+  );
+}
+
+type CardProps = { data: Data; month: MonthKey; priced: boolean; children: React.ReactNode };
+
+function CurrentCard({ data, month, priced, children }: CardProps) {
   const purchases = purchasesOf(data, month).reverse();
-  const missing = findMissing(data, month).items.length;
+  const forgotten = useMemo(() => findMissing(data, month).items, [data, month]);
+  const missing = forgotten.length;
+  const similar = useMemo(() => similarBought(data, month, forgotten).size, [data, month, forgotten]);
 
   return (
     <View className="gap-1.5 rounded-card bg-surface p-4">
@@ -143,19 +165,25 @@ function CurrentCard({ data, month, children }: { data: Data; month: MonthKey; c
         className="w-full text-[40px] font-black leading-[46px] tabular-nums text-ink">
         {formatCents(totalCents(monthItems(data, month)))}
       </Text>
-      <Text className="text-body text-ink">{plural(purchases.length, 'compra', 'compras')}</Text>
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        <Text className="text-body text-ink">{plural(purchases.length, 'compra', 'compras')}</Text>
+        {priced && <SmallButton icon="tag" label="Preços" className="" onPress={() => router.push('/precos')} />}
+      </View>
       {missing > 0 && (
         <Pressable
           accessibilityRole="button"
           accessibilityHint="Ver o que ainda falta"
           onPress={() => router.push(`/faltou?mes=${month}&ver=${month}`)}
           className="min-h-touch flex-row items-center gap-2 rounded-control border-2 border-dashed border-missing bg-missing-soft px-3 py-2 active:opacity-70">
-          <Text className="flex-1 text-body text-ink">
-            <Text className="font-bold text-missing">
-              {missing} do costume {missing === 1 ? 'falta' : 'faltam'}
-            </Text>{' '}
-            em {monthName(month)}
-          </Text>
+          <View className="flex-1">
+            <Text className="text-body text-ink">
+              <Text className="font-bold text-missing">
+                {missing} do costume {missing === 1 ? 'falta' : 'faltam'}
+              </Text>{' '}
+              em {monthName(month)}
+            </Text>
+            {similar > 0 && <Text className="text-caption font-bold text-primary">{similarText(similar)}</Text>}
+          </View>
           <Icon name="chevron-right" size={18} />
         </Pressable>
       )}
@@ -180,23 +208,21 @@ function MonthSection({ data, month, before, onNew }: SectionProps) {
   const year = month.slice(0, 4) === String(new Date().getFullYear()) ? '' : ` ${month.slice(0, 4)}`;
 
   return (
-    <View className="mt-6">
-      <View className="flex-row flex-wrap items-end justify-between gap-x-3">
-        <Text accessibilityRole="header" className="grow text-item font-extrabold text-ink">
+    <View className="mt-4">
+      <View className="flex-row items-center gap-3">
+        <Text accessibilityRole="header" className="shrink text-item font-extrabold text-ink">
           {monthTitle(month)}
           {year}
         </Text>
-        <View className="items-end">
-          <Text className="text-body font-bold tabular-nums text-ink">{formatCents(totalCents(monthItems(data, month)))}</Text>
-          <Text className="text-caption text-muted">{difference(data, month, before)}</Text>
-        </View>
+        <SmallButton icon="plus" label="Compra" accessibilityLabel={`Nova compra em ${monthName(month)}`} className="" onPress={onNew} />
+        <Text className="flex-1 text-right text-body font-bold tabular-nums text-ink">{formatCents(totalCents(monthItems(data, month)))}</Text>
       </View>
+      <Text className="-mt-1.5 text-caption text-muted">{difference(data, month, before)}</Text>
       {purchasesOf(data, month)
         .reverse()
         .map((purchase) => (
           <PurchaseRow key={purchase.id} purchase={purchase} />
         ))}
-      <TextLink label={`Nova compra em ${monthName(month)}`} onPress={onNew} />
     </View>
   );
 }

@@ -12,7 +12,7 @@ type Props = { current: MonthKey; onPick: (month: MonthKey) => void; onClose: ()
 export function PastMonthSheet({ current, onPick, onClose }: Props) {
   const header = (
     <View className="flex-row items-center justify-between gap-2">
-      <Text className="flex-1 text-heading font-extrabold text-ink">Qual mês?</Text>
+      <Text accessibilityRole="header" className="flex-1 text-heading font-extrabold text-ink">Qual mês?</Text>
       <IconButton name="x" label="Fechar" onPress={onClose} />
     </View>
   );

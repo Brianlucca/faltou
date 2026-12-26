@@ -1,5 +1,5 @@
+import { PLAIN_KEYS, type ItemKeys } from './equivalence';
 import { lineCents, pricedQuantity, priceUnit, totalCents } from './money';
-import { itemKey } from './normalize';
 import type { Item, Unit } from './types';
 
 export type ComparedItem = {
@@ -19,10 +19,10 @@ export type Comparison = {
   both: { a: ComparedItem; b: ComparedItem }[];
 };
 
-function group(items: Item[]): Map<string, ComparedItem> {
+function group(items: Item[], keys: ItemKeys): Map<string, ComparedItem> {
   const groups = new Map<string, Item[]>();
   for (const item of items) {
-    const key = `${itemKey(item.name)}|${priceUnit(item.unit)}`;
+    const key = `${keys.of(item.name)}|${priceUnit(item.unit)}`;
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
   return new Map([...groups].map(([key, entries]) => [key, summarize(entries)]));
@@ -43,9 +43,9 @@ function summarize(entries: Item[]): ComparedItem {
   };
 }
 
-export function compareItems(itemsA: Item[], itemsB: Item[]): Comparison {
-  const a = group(itemsA);
-  const b = group(itemsB);
+export function compareItems(itemsA: Item[], itemsB: Item[], keys = PLAIN_KEYS): Comparison {
+  const a = group(itemsA, keys);
+  const b = group(itemsB, keys);
   const totalA = totalCents(itemsA);
   const totalB = totalCents(itemsB);
   const differenceCents = totalB - totalA;

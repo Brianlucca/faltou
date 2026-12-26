@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/shared/ui/Button';
@@ -12,6 +12,11 @@ import { monthTitle, plural, shortMonth } from '@/shared/lib/format';
 import { Header } from '@/shared/ui/Header';
 import { ItemSheet } from '@/features/purchase/ItemSheet';
 import { MissingCard } from '@/features/missing/MissingCard';
+import { MISSING_HELP } from '@/features/missing/missingHelp';
+import { HelpButton } from '@/shared/ui/HelpButton';
+import { SamePickerSheet } from '@/features/sameProduct/SamePickerSheet';
+import { SameProductSheet } from '@/features/sameProduct/SameProductSheet';
+import { useChangePairs } from '@/features/sameProduct/useAnswer';
 import { PriceTag } from '@/shared/ui/PriceTag';
 import { Screen } from '@/shared/ui/Screen';
 import { Segmented } from '@/shared/ui/Segmented';
@@ -19,11 +24,12 @@ import { Toast } from '@/shared/ui/Toast';
 import { useItemActions } from '@/features/purchase/useItemActions';
 import { useMonthParam } from '@/shared/hooks/useMonthParam';
 import { addPurchase, createPurchase, isFinished, monthItems, openPurchase, purchaseName, purchasesOf } from '@/domain/data';
-import { addEntry, listEntries, removeEntry, setEntryDone } from '@/domain/list';
+import { itemKeys, joinPair } from '@/domain/equivalence';
+import { addNames, listEntries, revertList } from '@/domain/list';
 import { findMissing, type MissingItem } from '@/domain/missing';
 import { formatCents, lineCents, totalCents } from '@/domain/money';
 import { monthName, previousMonth } from '@/domain/month';
-import { itemKey } from '@/domain/normalize';
+import { sameChoices, similarBought, type Choice, type Suggestion } from '@/domain/similar';
 import type { Data, MonthKey, Purchase } from '@/domain/types';
 import { useData } from '@/storage/useData';
 
@@ -44,6 +50,9 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
   const [target, setTarget] = useState<MonthKey>(ver === previous ? previous : month);
   const [taking, setTaking] = useState<MissingItem | null>(null);
   const [failed, setFailed] = useState(false);
+  const [askedPair, setAsked] = useState<Suggestion | null>(null);
+  const [joining, setJoining] = useState<MissingItem | null>(null);
+  const changePairs = useChangePairs();
   const { dismissMissing, restoreMissing, update } = useData();
   const refresh = useRefresh();
   const [chosen, setChosen] = useState<string | null>(null);
@@ -63,7 +72,7 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
   const shortName = receiverName.length > 24 ? `${receiverName.slice(0, 23).trimEnd()}…` : receiverName;
   const reopening = isFinished(receiver);
   const actions = useItemActions(receiverId, fresh, reopening);
-  const { items, monthsUsed } = findMissing(data, target);
+  const { items, monthsUsed } = useMemo(() => findMissing(data, target), [data, target]);
   const isCurrent = target === month;
   const back = () => (receiver ? router.dismissTo(`/compra?id=${receiver.id}`) : router.back());
   const noRecord = !isCurrent && !monthItems(data, target).length;
@@ -80,17 +89,35 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
   };
 
   const entries = listEntries(data);
-  const listed = new Set(entries.filter((entry) => !entry.done).map((entry) => entry.id));
+  const keys = itemKeys(data);
+  const listed = new Set(entries.filter((entry) => !entry.done).map((entry) => keys.canon(entry.id)));
+  const bought = new Set(monthItems(data, target).map((item) => keys.of(item.name)));
+  const similar = useMemo(() => similarBought(data, target, items), [data, target, items]);
+  const choicesFor = useMemo(() => sameChoices(data), [data]);
+  const boughtFirst = ({ key }: MissingItem) =>
+    choicesFor(key).sort((a, b) => Number(bought.has(keys.canon(b.key))) - Number(bought.has(keys.canon(a.key))));
 
   const putOnList = async (item: MissingItem) => {
-    const id = itemKey(item.name);
-    const wasDone = entries.some((entry) => entry.id === id);
+    let undo: ((current: Data) => Data) | undefined;
     try {
-      await update((current) => addEntry(current, item.name));
+      await update((before) => {
+        const after = addNames(before, [item.name]);
+        undo = (current) => revertList(current, before, after);
+        return after;
+      });
       setFailed(false);
-      actions.show(`${item.name} na lista`, () =>
-        update((current) => (wasDone ? setEntryDone(current, id, true) : removeEntry(current, id))),
-      );
+      actions.show(`${item.name} na lista`, () => update(undo!));
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  const join = async (item: MissingItem, other: Choice) => {
+    setJoining(null);
+    try {
+      const { message, undo } = await changePairs('Juntei os dois', (current) => joinPair(current, item.key, other.key));
+      setFailed(false);
+      actions.show(message, undo);
     } catch {
       setFailed(true);
     }
@@ -112,6 +139,7 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
           title="Faltou"
           subtitle={monthsUsed.length ? compared(monthsUsed) : undefined}
           onBack={() => router.back()}
+          right={<HelpButton title="Entenda o Faltou" topics={MISSING_HELP} />}
         />
       }
       footer={
@@ -174,17 +202,23 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
           {monthsUsed.length === 1 && (
             <Text className="text-caption text-muted">Só há um mês antes, então mostro tudo dele.</Text>
           )}
-          {items.map((item) => (
-            <MissingCard
-              key={item.key}
-              item={item}
-              months={monthsUsed.length}
-              listed={listed.has(itemKey(item.name))}
-              onList={() => putOnList(item)}
-              onSkip={isCurrent ? () => skip(item) : undefined}
-              onTake={isCurrent ? () => setTaking(item) : undefined}
-            />
-          ))}
+          {items.map((item) => {
+            const match = similar.get(item.key);
+            return (
+              <MissingCard
+                key={item.key}
+                item={item}
+                months={monthsUsed.length}
+                listed={listed.has(item.key)}
+                onList={() => putOnList(item)}
+                onSkip={isCurrent ? () => skip(item) : undefined}
+                onTake={isCurrent ? () => setTaking(item) : undefined}
+                similar={match?.name}
+                onSimilar={() => match && setAsked(match.suggestion)}
+                onSame={choicesFor(item.key).length ? () => setJoining(item) : undefined}
+              />
+            );
+          })}
         </ScrollView>
       )}
       {reopenAsk && (
@@ -201,6 +235,24 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
           />
           <Button label="Cancelar" variant="ghost" onPress={() => setReopenAsk(null)} />
         </Dialog>
+      )}
+      {joining && (
+        <SamePickerSheet
+          name={joining.name}
+          choices={boughtFirst(joining)}
+          onPick={(other) => join(joining, other)}
+          onClose={() => setJoining(null)}
+        />
+      )}
+      {askedPair && (
+        <SameProductSheet
+          suggestions={[askedPair]}
+          onClose={() => setAsked(null)}
+          onAnswered={(change) => {
+            setAsked(null);
+            actions.show(change.message, change.undo);
+          }}
+        />
       )}
       {taking && (
         <ItemSheet

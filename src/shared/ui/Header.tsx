@@ -9,12 +9,14 @@ type Props = {
   subtitle?: string;
   onBack?: () => void;
   right?: ReactNode;
+  below?: ReactNode;
   logo?: boolean;
 };
 
 const TITLE_SIZE = 28;
 const MIN_SIZE = 18;
 const MAX_SCALE = 1.4;
+const TOUCH = 48;
 
 function useFittedTitle(title: string) {
   const { width, fontScale } = useWindowDimensions();
@@ -28,11 +30,12 @@ function useFittedTitle(title: string) {
   return { size, onLines };
 }
 
-export function Header({ title, subtitle, onBack, right, logo }: Props) {
+export function Header({ title, subtitle, onBack, right, logo, below }: Props) {
   const { size, onLines } = useFittedTitle(title);
   const colors = useColors();
+  const inset = Math.max(0, (TOUCH - size - 6) / 2);
   return (
-    <View className="flex-row items-center gap-3 px-4 py-2">
+    <View className="flex-row items-start gap-3 px-4 py-2">
       {onBack && <IconButton name="chevron-left" label="Voltar" onPress={onBack} />}
       {logo && (
         <Image
@@ -42,7 +45,7 @@ export function Header({ title, subtitle, onBack, right, logo }: Props) {
           style={{ width: 76, height: 76, margin: -14, tintColor: colors.primary }}
         />
       )}
-      <View className="min-h-touch flex-1 justify-center">
+      <View className="min-h-touch flex-1 justify-center" style={{ paddingTop: subtitle || below ? inset : 0 }}>
         <Text
           accessibilityRole="header"
           maxFontSizeMultiplier={MAX_SCALE}
@@ -54,6 +57,7 @@ export function Header({ title, subtitle, onBack, right, logo }: Props) {
           {title}
         </Text>
         {subtitle && <Text className="text-caption text-muted">{subtitle}</Text>}
+        {below}
       </View>
       {right}
     </View>

@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View, type TextInputInstance } from 'react-native';
+import { ScrollView, Text, View, type TextInputInstance } from 'react-native';
 
 import { formatCents, lineCents } from '@/domain/money';
+import { itemKey } from '@/domain/normalize';
 import type { LabelPrice } from '@/domain/parseLabel';
 import { UNITS, type Data, type ItemDraft } from '@/domain/types';
 import { Button } from '@/shared/ui/Button';
@@ -10,6 +11,10 @@ import { Field } from '@/shared/ui/Field';
 import { priceUnit } from '@/shared/lib/format';
 import { IconButton } from '@/shared/ui/IconButton';
 import { MoneyField } from '@/shared/ui/MoneyField';
+import { JoinedNames } from '@/features/prices/JoinedNames';
+import { useItemJoin } from '@/features/sameProduct/useItemJoin';
+import { displayName } from '@/shared/lib/displayName';
+import { SmallButton } from '@/shared/ui/SmallButton';
 import { PriceChoices } from './PriceChoices';
 import { PriceTrend } from './PriceTrend';
 import { QuantityStepper } from './QuantityStepper';
@@ -29,6 +34,7 @@ type Props = {
   title?: string;
   purchaseId?: string;
   note?: string;
+  onNote?: () => void;
   total?: number;
   notice?: UndoNotice | null;
   onCamera?: () => void;
@@ -42,7 +48,7 @@ type Props = {
 
 export function ItemSheet({ mode, data, onSave, onClose, initial, keepOpen, ...props }: Props) {
   const { draft, patch, setUnit, reset } = useItemDraft(initial);
-  const [unitsOpen, setUnitsOpen] = useState(mode === 'edit');
+  const [unitsOpen, setUnitsOpen] = useState(false);
   const [error, setError] = useState<'name' | 'quantity' | 'save' | null>(null);
   const nameInput = useRef<TextInputInstance>(null);
   const saving = useRef(false);
@@ -67,6 +73,8 @@ export function ItemSheet({ mode, data, onSave, onClose, initial, keepOpen, ...p
   };
 
   const { reading, choices } = props;
+  const join = useItemJoin(data, initial, mode === 'edit');
+  const sameName = itemKey(draft.name) === itemKey(initial.name);
   const typing = mode === 'add' && !reading;
   const suggestions = typing ? suggest(data, draft.name) : [];
   const previous = typing && draft.unitCents === null ? lastPrice(data, draft.name, draft.unit) : null;
@@ -105,17 +113,25 @@ export function ItemSheet({ mode, data, onSave, onClose, initial, keepOpen, ...p
   );
 
   return (
-    <Sheet onClose={onClose} header={header} footer={footer}>
+    <Sheet
+      page={join.picking ? 'picker' : undefined}
+      onClose={join.picking ? join.back : onClose}
+      header={join.picking ? join.picker.header : header}
+      footer={join.picking ? undefined : footer}>
+      {join.picking ? (
+        join.picker.body
+      ) : (
+        <>
       {props.total !== undefined && props.title && (
         <Text className="text-heading font-extrabold text-ink">{props.title}</Text>
       )}
-      <Toast notice={props.notice ?? null} />
+      <Toast notice={join.notice ?? props.notice ?? null} />
       {props.top}
-      {props.note && <Text className="text-caption text-muted">{props.note}</Text>}
+      {props.note && <Note text={props.note} onPress={props.onNote} />}
       {suggestions.length > 0 && (
         <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
           {suggestions.map((item) => (
-            <Chip key={item.id} label={item.name} onPress={() => reset(item)} />
+            <Chip key={item.id} label={displayName(item.name)} onPress={() => reset(item)} />
           ))}
         </ScrollView>
       )}
@@ -142,6 +158,21 @@ export function ItemSheet({ mode, data, onSave, onClose, initial, keepOpen, ...p
           onChange={(quantityMilli) => patch({ quantityMilli })}
           onPickUnit={() => setUnitsOpen((open) => !open)}
         />
+        {unitsOpen && (
+          <View className="flex-row flex-wrap gap-2">
+            {UNITS.map((unit) => (
+              <Chip
+                key={unit}
+                label={unit}
+                selected={unit === draft.unit}
+                onPress={() => {
+                  setUnit(unit);
+                  setUnitsOpen(false);
+                }}
+              />
+            ))}
+          </View>
+        )}
         <MoneyField
           label={`Preço por ${priceUnit(draft.unit)}`}
           cents={draft.unitCents}
@@ -151,19 +182,10 @@ export function ItemSheet({ mode, data, onSave, onClose, initial, keepOpen, ...p
       </View>
       <PriceTrend data={data} name={draft.name} unit={draft.unit} unitCents={draft.unitCents} purchaseId={props.purchaseId} />
       {error === 'quantity' && draft.quantityMilli <= 0 && <Text className="text-caption text-missing">Informe a quantidade</Text>}
-      {unitsOpen && (
-        <View className="flex-row flex-wrap gap-2">
-          {UNITS.map((unit) => (
-            <Chip key={unit} label={unit} selected={unit === draft.unit} onPress={() => setUnit(unit)} />
-          ))}
-        </View>
-      )}
       {previous !== null && (
         <View className="flex-row items-center gap-2">
           <Text className="text-caption text-muted">Na última vez: {formatCents(previous)}.</Text>
-          <Pressable accessibilityRole="button" onPress={() => patch({ unitCents: previous })} className="min-h-touch justify-center px-2">
-            <Text className="text-body font-extrabold text-primary underline">Usar</Text>
-          </Pressable>
+          <SmallButton label="Usar" accessibilityLabel={`Usar ${formatCents(previous)}`} onPress={() => patch({ unitCents: previous })} />
         </View>
       )}
       {mode === 'edit' && (
@@ -173,7 +195,16 @@ export function ItemSheet({ mode, data, onSave, onClose, initial, keepOpen, ...p
         </View>
       )}
       {props.bottom}
+      {sameName && <JoinedNames names={join.joined} known={join.known} onSeparate={join.separate} />}
+      {sameName && join.canPick && <SmallButton icon="link" label="Juntar com outro nome" onPress={join.pick} />}
       {props.onDelete && <Button label="Excluir item" icon="trash-2" variant="danger" onPress={props.onDelete} />}
+        </>
+      )}
     </Sheet>
   );
+}
+
+function Note({ text, onPress }: { text: string; onPress?: () => void }) {
+  if (!onPress) return <Text className="text-caption text-muted">{text}</Text>;
+  return <SmallButton icon="alert-circle" label={text} hint="Ver o que falta" className="self-start" onPress={onPress} />;
 }

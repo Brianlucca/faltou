@@ -19,6 +19,7 @@ import { CloudError } from './cloudError';
 import { clearDeleting, eraseAccount, isDeleting } from './deletion';
 import { watchCloud } from './live';
 import { syncList } from './listSync';
+import { syncPairs } from './pairsSync';
 import { syncData } from './sync';
 import { withTimeout } from './timeout';
 
@@ -63,7 +64,7 @@ async function accountExists(auth: Auth, uid: string): Promise<boolean> {
 }
 
 async function syncAll(db: Firestore, uid: string, onTransfer?: () => void) {
-  const results = await Promise.allSettled([syncData(db, uid, onTransfer), syncList(db, uid, onTransfer)]);
+  const results = await Promise.allSettled([syncData, syncList, syncPairs].map((sync) => sync(db, uid, onTransfer)));
   return {
     changed: results.some((result) => result.status === 'fulfilled' && result.value),
     failed: results.some((result) => result.status === 'rejected'),

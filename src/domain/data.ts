@@ -1,3 +1,4 @@
+import { readPairs } from './equivalence';
 import { isInteger, isRecord } from './guards';
 import { moveTicks, readList, tickList, untickList } from './list';
 import { isMonthKey, monthKeyOf } from './month';
@@ -123,10 +124,13 @@ function readExtras(value: Record<string, unknown>, data: Data): boolean {
   if (isStringList(hidden)) data.hidden = hidden;
   const list = readList(value.list);
   if (value.list !== undefined) data.list = list.list;
+  const pairs = readPairs(value.pairs);
+  if (value.pairs !== undefined) data.pairs = pairs.pairs;
   return (
     dismissed.lossless &&
     lastNumber.lossless &&
     list.lossless &&
+    pairs.lossless &&
     (removed === undefined || isStringList(removed)) &&
     (hidden === undefined || isStringList(hidden))
   );

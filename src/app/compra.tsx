@@ -1,5 +1,5 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { LayoutAnimationConfig } from 'react-native-reanimated';
 
@@ -7,15 +7,16 @@ import { AmountSheet } from '@/features/purchase/AmountSheet';
 import { budgetText } from '@/features/purchase/amountText';
 import { Button } from '@/shared/ui/Button';
 import { DataGate } from '@/shared/ui/DataGate';
-import { Dialog } from '@/shared/ui/Dialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { FinishedFooter } from '@/features/purchase/FinishedFooter';
 import { listNames, monthTitle, plural, shortDate } from '@/shared/lib/format';
+import { displayName } from '@/shared/lib/displayName';
 import { Header } from '@/shared/ui/Header';
 import { useHomeUndo } from '@/shared/hooks/homeUndo';
 import { Icon } from '@/shared/ui/Icon';
 import { IconButton } from '@/shared/ui/IconButton';
 import { ItemRow } from '@/features/purchase/ItemRow';
+import { MarketSheet } from '@/features/purchase/MarketSheet';
 import { MonthSheets, type SheetState } from '@/features/purchase/MonthSheets';
 import { PendingList } from '@/features/purchase/PendingList';
 import { PendingReceipt } from '@/features/receipt/PendingReceipt';
@@ -23,19 +24,26 @@ import { PriceTag } from '@/shared/ui/PriceTag';
 import { PurchaseOptions } from '@/features/purchase/PurchaseOptions';
 import { Screen } from '@/shared/ui/Screen';
 import { SideAction } from '@/shared/ui/SideAction';
+import { SwipeHint } from '@/shared/ui/SwipeHint';
 import { SwipeRow } from '@/shared/ui/SwipeRow';
 import { Toast } from '@/shared/ui/Toast';
 import { useItemActions } from '@/features/purchase/useItemActions';
 import { usePendingReceipt } from '@/features/receipt/usePendingReceipt';
 import { usePurchaseParam } from '@/features/purchase/usePurchaseParam';
 import { useRefresh } from '@/shared/hooks/useRefresh';
+import { useSwipeHint } from '@/shared/hooks/useSwipeHint';
 import { isFinished, purchaseName, setBudget } from '@/domain/data';
+import { itemKeys } from '@/domain/equivalence';
 import { listEntries } from '@/domain/list';
 import { findMissing } from '@/domain/missing';
+import { cheaperByItem, priceChanges } from '@/domain/prices';
 import { totalCents, unpricedCount } from '@/domain/money';
 import { monthKeyOf } from '@/domain/month';
-import type { Data, MonthKey, Purchase } from '@/domain/types';
-import { nudgeAt } from '@/domain/usual';
+import { similarBought } from '@/domain/similar';
+import { MissingBanner } from '@/features/missing/MissingBanner';
+import { similarHint } from '@/features/missing/similarText';
+import type { Data, Purchase } from '@/domain/types';
+import { nudgeDue } from '@/domain/usual';
 import { useKeepAwakeWhile } from '@/services/keepAwake';
 import { useData } from '@/storage/useData';
 
@@ -61,23 +69,31 @@ function PurchaseGate({ data }: { data: Data }) {
 function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) {
   const { adicionar } = useLocalSearchParams<{ adicionar?: string }>();
   const [chosen, setSheet] = useState<SheetState>(null);
-  const [options, setOptions] = useState(false);
+  const [options, setOptions] = useState<'menu' | 'market' | null>(null);
   const [budgeting, setBudgeting] = useState(false);
   const actions = useItemActions(purchase.id);
   const swapUndo = useHomeUndo();
   const { update } = useData();
   const { id, month, items } = purchase;
   const finished = isFinished(purchase);
-  const sheet: SheetState = finished ? null : (chosen ?? (adicionar ? { kind: 'add' } : null));
+  const requested: SheetState = chosen ?? (adicionar ? { kind: 'add' } : null);
+  const sheet = finished && requested?.kind !== 'finish' ? null : requested;
   const refresh = useRefresh();
+  const hint = useSwipeHint();
   const [dismissed, setDismissed] = useState(() => warned.has(id));
   const focused = useIsFocused();
-  const missing = finished || month !== monthKeyOf(new Date()) ? [] : findMissing(data, month).items;
-  const due = missing.length > 0 && items.length >= nudgeAt(data, month);
+  const checksMissing = finished || month === monthKeyOf(new Date());
+  const missing = useMemo(() => (checksMissing ? findMissing(data, month).items : []), [data, month, checksMissing]);
+  const matches = useMemo(() => (missing.length ? similarBought(data, month, missing) : null), [data, month, missing]);
+  const similar = matches?.size ?? 0;
+  const changes = useMemo(() => priceChanges(data, id), [data, id]);
+  const cheaper = useMemo(() => cheaperByItem(data, id), [data, id]);
   const shoppingNow = !finished && month === monthKeyOf(new Date());
-  const pending = shoppingNow ? listEntries(data).filter((entry) => !entry.done) : [];
+  const names = itemKeys(data);
+  const inCart = new Set(items.map((item) => names.of(item.name)));
+  const pending = shoppingNow ? listEntries(data).filter((entry) => !entry.done && !inCart.has(names.of(entry.name))) : [];
   const receipt = usePendingReceipt(id);
-  const warning = focused && due && !sheet && !options && !budgeting && !dismissed;
+  const warning = !finished && !dismissed && nudgeDue(missing.length, items.length);
   const dismissWarning = () => {
     warned.add(id);
     setDismissed(true);
@@ -90,11 +106,14 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
 
   const changeSheet = (next: SheetState) => {
     if (adicionar) router.setParams({ adicionar: undefined });
-    if (due && sheet?.kind === 'finish' && !next) dismissWarning();
     setSheet(next);
+  };
+  const openMissing = () => {
+    router.push(`/faltou?mes=${month}&ver=${month}&compra=${id}`);
   };
   const openReceipt = () => router.push(`/cupom?id=${id}`);
   const unpriced = unpricedCount(items);
+  const subtitle = `${monthTitle(month)} ${month.slice(0, 4)}${finished ? ` · finalizada em ${shortDate(purchase.finished!.at)}` : ''}`;
   const count = items.length ? plural(items.length, 'item', 'itens') : 'nenhum item';
 
   return (
@@ -103,8 +122,9 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
         header={
           <Header
             title={purchaseName(purchase)}
-            subtitle={`${monthTitle(month)} ${month.slice(0, 4)}${finished ? ` · finalizada em ${shortDate(purchase.finished!.at)}` : ''}`}
+            subtitle={purchase.name ? subtitle : undefined}
             onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            below={!purchase.name && <MarketPrompt subtitle={subtitle} onPress={() => setOptions('market')} />}
             right={
               <View className="flex-row gap-1">
                 {!finished && (
@@ -117,7 +137,7 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
                     plain
                   />
                 )}
-                <IconButton name="more-horizontal" label="Opções da compra" onPress={() => setOptions(true)} />
+                <IconButton name="more-horizontal" label="Opções da compra" onPress={() => setOptions('menu')} />
               </View>
             }
           />
@@ -157,9 +177,9 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
             </>
           )
         }>
-        {due && (
+        {warning && (
           <View className="px-4">
-            <MissingBanner data={data} month={month} id={id} finished={false} />
+            <MissingBanner count={missing.length} similar={similar} onPress={openMissing} onDismiss={dismissWarning} />
           </View>
         )}
         {receipt.url && (
@@ -181,13 +201,23 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
         ) : (
           <ScrollView refreshControl={refresh} contentContainerClassName="px-4 pb-2">
             {finished && <FinishedNotice />}
-            {finished && <MissingBanner data={data} month={month} id={id} finished />}
+            {finished && <MissingBanner count={missing.length} similar={similar} finished onPress={openMissing} />}
+            {!finished && hint.visible && <SwipeHint onDismiss={hint.dismiss} />}
             <LayoutAnimationConfig skipEntering>
-              {items.map((item) => (
-                <SwipeRow key={item.id} onDelete={finished ? undefined : () => actions.remove(item, items.indexOf(item))}>
-                  <ItemRow item={item} onPress={finished ? undefined : () => changeSheet({ kind: 'edit', item })} />
-                </SwipeRow>
-              ))}
+              {items.map((item, index) => {
+                const remove = finished ? undefined : () => actions.remove(item, items.indexOf(item));
+                const edit = finished ? undefined : () => changeSheet({ kind: 'edit', item });
+                return (
+                  <SwipeRow
+                    key={item.id}
+                    onDelete={remove}
+                    onEdit={edit}
+                    peek={!finished && !sheet && index === 0 && hint.peek}
+                    onPeeked={hint.onPeeked}>
+                    <ItemRow item={item} change={changes.get(item.id)} cheaper={cheaper.get(item.id)} onPress={edit} onDelete={remove} />
+                  </SwipeRow>
+                );
+              })}
             </LayoutAnimationConfig>
           </ScrollView>
         )}
@@ -197,23 +227,14 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
           state={sheet}
           onChange={changeSheet}
           actions={actions}
-          reminder={due ? `Ainda falta do costume: ${listNames(missing.map((item) => item.name), 2)}` : undefined}
+          reminder={
+            warning
+              ? `Ainda falta do costume: ${listNames(missing.map((item) => displayName(item.name)), 2)}${matches?.size ? ` · ${similarHint(missing, matches)}` : ''}`
+              : undefined
+          }
+          onReminder={similar ? openMissing : undefined}
+          onMissing={openMissing}
         />
-        {warning && (
-          <Dialog
-            title="Não esqueceu nada?"
-            message={`${plural(missing.length, 'coisa do costume ainda não entrou', 'coisas do costume ainda não entraram')}: ${listNames(missing.map((item) => item.name))}.`}
-            onClose={dismissWarning}>
-            <Button
-              label="Ver o que falta"
-              onPress={() => {
-                dismissWarning();
-                router.push(`/faltou?mes=${month}&ver=${month}&compra=${id}`);
-              }}
-            />
-            <Button label="Continuar comprando" variant="ghost" onPress={dismissWarning} />
-          </Dialog>
-        )}
         {budgeting && (
           <AmountSheet
             title="Orçamento"
@@ -224,9 +245,22 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
             onClose={() => setBudgeting(false)}
           />
         )}
-        {options && <PurchaseOptions purchase={purchase} onClose={() => setOptions(false)} />}
+        {options === 'menu' && <PurchaseOptions purchase={purchase} onClose={() => setOptions(null)} />}
+        {options === 'market' && <MarketSheet purchase={purchase} onClose={() => setOptions(null)} />}
       </Screen>
     </View>
+  );
+}
+
+function MarketPrompt({ subtitle, onPress }: { subtitle: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} className="min-h-touch self-start pr-3 active:opacity-70">
+      <Text className="text-caption text-muted">{subtitle}</Text>
+      <View className="flex-row items-center gap-1.5">
+        <Icon name="edit-2" tone="primary" size={14} />
+        <Text className="text-caption font-bold text-primary">Qual mercado?</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -236,27 +270,8 @@ function FinishedNotice() {
       <Icon name="check-circle" tone="ok" />
       <View className="flex-1">
         <Text className="text-body font-bold text-ink">Compra finalizada</Text>
-        <Text className="text-caption text-muted">Reabra para mudar algo.</Text>
+        <Text className="text-caption text-muted">Para mudar algo, reabra no menu “…”.</Text>
       </View>
     </View>
-  );
-}
-
-function MissingBanner({ data, month, id, finished }: { data: Data; month: MonthKey; id: string; finished: boolean }) {
-  const count = findMissing(data, month).items.length;
-  if (!count) return null;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push(`/faltou?mes=${month}&ver=${month}&compra=${id}`)}
-      className="mb-2 min-h-[52px] flex-row items-center justify-between gap-2 rounded-control border-2 border-dashed border-missing bg-missing-soft px-3.5 py-2">
-      <Text maxFontSizeMultiplier={1.4} className="flex-1 text-body text-ink">
-        <Text className="font-bold text-missing">{plural(count, 'coisa do costume', 'coisas do costume')}</Text>
-        {finished
-          ? count === 1 ? ' ficou de fora' : ' ficaram de fora'
-          : count === 1 ? ' ainda não entrou' : ' ainda não entraram'}
-      </Text>
-      <Icon name="chevron-right" size={18} />
-    </Pressable>
   );
 }

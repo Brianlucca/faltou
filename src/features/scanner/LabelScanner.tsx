@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { parseLabel, type Label } from '@/domain/parseLabel';
 import { AlertBox } from '@/shared/ui/Alert';
@@ -23,8 +24,9 @@ export function LabelScanner(props: Props) {
 }
 
 function Unsupported({ tabs, onBarcode, onType, onClose }: Props) {
+  const insets = useSafeAreaInsets();
   return (
-    <View className="flex-1 bg-bg py-8">
+    <View className="flex-1 bg-bg" style={{ paddingTop: insets.top, paddingBottom: insets.bottom + 16 }}>
       <Header title="Ler etiqueta" onBack={onClose} />
       {tabs}
       <EmptyState

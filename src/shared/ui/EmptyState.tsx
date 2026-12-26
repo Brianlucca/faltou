@@ -13,7 +13,10 @@ type Props = {
 
 export function EmptyState({ icon, title, message, children, refreshControl }: Props) {
   return (
-    <ScrollView refreshControl={refreshControl} contentContainerClassName="grow items-center justify-center gap-3 px-8 py-6">
+    <ScrollView
+      refreshControl={refreshControl}
+      keyboardShouldPersistTaps="handled"
+      contentContainerClassName="grow items-center justify-center gap-3 px-8 py-6">
       <View className="mb-2 h-28 w-28 items-center justify-center rounded-card border-[2.5px] border-dashed border-field">
         <Icon name={icon} tone="muted" size={40} />
       </View>

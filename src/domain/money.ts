@@ -35,6 +35,10 @@ export function unpricedCount(items: Priced[]): number {
   return items.filter((item) => item.unitCents === null).length;
 }
 
+export function priciestItem<T extends Priced>(items: T[]): T | undefined {
+  return items.filter((item) => lineCents(item) > 0).sort((a, b) => lineCents(b) - lineCents(a))[0];
+}
+
 export function formatCents(cents: number): string {
   const absolute = Math.abs(cents);
   const reais = String(Math.floor(absolute / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
