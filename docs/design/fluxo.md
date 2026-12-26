@@ -95,7 +95,7 @@ Para não digitar. Entra pelo botão **Câmera** ao lado de "Adicionar item" (e 
 - O código de barras funciona no Expo Go (expo-camera).
 
 ## Faltou
-- Alternador no topo: mês passado ou mês atual. Aberta pelo aviso da compra, mostra o mês atual; aberta pelo Início, mostra o mês passado. "Peguei" e "Este mês não" só no mês atual.
+- Alternador no topo: mês passado ou mês atual. Aberta pelo aviso da compra, mostra o mês atual; aberta pelo Início, mostra o mês passado. "Peguei" e "Este mês não" só no mês atual. "Este mês não" também sai arrastando o item para a esquerda, com dica própria e desfazer.
 - O alvo é o mês escolhido; a janela são os 3 meses com compra anteriores a ele.
 - Entra o que está no último mês com compra antes do alvo, mais o que apareceu em pelo menos 2 dos 3, desde que não esteja no mês alvo.
 - "Peguei" abre a folha preenchida com o último preço.

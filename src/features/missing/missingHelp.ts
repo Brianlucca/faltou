@@ -19,6 +19,6 @@ export const MISSING_HELP: HelpTopic[] = [
   },
   {
     title: 'Este mês não',
-    text: 'No menu do item. Tira o item do Faltou só neste mês.',
+    text: 'Arraste o item para a esquerda ou use o menu dele. Ele sai do Faltou só neste mês, e dá para desfazer.',
   },
 ];

@@ -15,7 +15,7 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'move',
     title: 'Arraste para os lados',
-    text: 'Na compra e na lista, arraste o item para a direita para editar ou para a esquerda para apagar.',
+    text: 'Na compra e na lista, arraste o item para a direita para editar ou para a esquerda para apagar. No Faltou, para a esquerda é "Este mês não".',
   },
   {
     icon: 'maximize',

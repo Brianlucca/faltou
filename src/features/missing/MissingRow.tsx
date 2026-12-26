@@ -10,6 +10,7 @@ import { Icon } from '@/shared/ui/Icon';
 import { IconButton } from '@/shared/ui/IconButton';
 import { Sheet } from '@/shared/ui/Sheet';
 import { SmallButton } from '@/shared/ui/SmallButton';
+import { swipeActions } from '@/shared/ui/swipeActions';
 
 type Props = {
   item: MissingItem;
@@ -48,7 +49,7 @@ export function MissingRow({ item, months, listed, onList, onSkip, onTake, simil
     <View className="border-b border-line py-2">
       <View className="min-h-touch flex-row items-center gap-2.5">
         <View className="flex-1 flex-row flex-wrap items-center justify-end gap-x-2">
-          <View accessible className="min-w-[112px] flex-1">
+          <View accessible {...swipeActions(undefined, onSkip, 'Este mês não')} className="min-w-[112px] flex-1">
             <Text className="text-item font-semibold text-ink">{name}</Text>
             <Text className="text-caption tabular-nums text-muted">
               {history(item, months)}
