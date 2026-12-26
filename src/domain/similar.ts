@@ -16,7 +16,7 @@ export type Choice = Candidate & { blocked?: Blocked; separated?: boolean; simil
 
 export type Row = { unit: Unit; size: string };
 
-export type Suggestion = { id: string; first: Candidate; second: Candidate };
+export type Suggestion = { id: string; first: Candidate; second: Candidate; together: boolean };
 
 const IGNORED = ['de', 'da', 'do', 'com', 'para', 'e'];
 const VARIANTS = ['integral', 'desnatado', 'zero', 'light', 'diet', 'po', 'condensado', 'sem'];
@@ -253,7 +253,8 @@ export function suggestPairs(data: Data, { anyUnit = false } = {}): Suggestion[]
       const id = pairId(left, right);
       if (answered(id) || different(left, right)) continue;
       const first = { ...a.latest, lastMonth: a.lastMonth };
-      found.set(groups, { id, first, second: { ...b.latest, lastMonth: b.lastMonth } });
+      const together = [...a.purchases].some((purchase) => b.purchases.has(purchase));
+      found.set(groups, { id, first, second: { ...b.latest, lastMonth: b.lastMonth }, together });
     }
   });
   return [...found.values()];
