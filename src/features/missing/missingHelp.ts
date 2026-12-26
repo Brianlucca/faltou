@@ -11,7 +11,7 @@ export const MISSING_HELP: HelpTopic[] = [
   },
   {
     title: 'Pôr na lista',
-    text: 'No menu do item (três pontos). Anota o item na Lista para comprar depois, sem criar uma segunda linha para o mesmo produto. Ele só sai do Faltou quando entra em uma compra.',
+    text: 'No menu do item (três pontos); em outros meses, é um botão na linha. Anota o item na Lista para comprar depois, sem criar uma segunda linha para o mesmo produto. Ele só sai do Faltou quando entra em uma compra.',
   },
   {
     title: 'Juntar com outro nome',
