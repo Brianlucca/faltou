@@ -42,6 +42,10 @@ Segue o tema do aparelho.
 - Sugestões a partir do que você já comprou e o último preço pago.
 - **O que faltou:** compara com o último mês com compra e com o que se repete nos três anteriores. "Peguei" adiciona o item; "Este mês não" tira o aviso daquele mês.
 - **Comparar meses:** diferença de total, itens que só aparecem em um dos dois e preço médio.
+- **Preços:** o que subiu e o que baixou desde o mês anterior, com o histórico de cada produto.
+- **Juntar nomes:** o app pergunta quando dois nomes parecem o mesmo produto; dá para juntar na mão e separar depois.
+- Resumo ao finalizar, e a compra vira a lista do mês que vem em um toque.
+- Arraste um item para a direita para editar e para a esquerda para apagar.
 - Leitura de código de barras para preencher o nome do produto (o preço você digita).
 - Funciona sem internet e sem conta: os dados ficam no aparelho.
 - Sincronização opcional entre aparelhos, com conta de e-mail e senha no seu próprio projeto Firebase.
