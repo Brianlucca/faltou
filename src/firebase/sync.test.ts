@@ -19,11 +19,13 @@ import {
   unhidePurchase,
   updateItem,
 } from '../domain/data';
+import { answerPair, forgetPair } from '../domain/equivalence';
 import { addEntry } from '../domain/list';
 import type { Data } from '../domain/types';
 import { loadData, STORAGE_KEY, updateData } from '../storage/repository';
 import { checkedRecently, startAccountCheck } from './accountCheck';
 import { syncList } from './listSync';
+import { syncPairs } from './pairsSync';
 import { watchCloud } from './live';
 import { syncData } from './sync';
 
@@ -242,4 +244,18 @@ test('sem novidade, não regrava os dados nem a base no aparelho', async () => {
       expect(setItem).not.toHaveBeenCalled();
     });
   }
+});
+
+test('respostas sobre nomes chegam ao outro aparelho e o desfazer também', async () => {
+  const first: Phone = {};
+  const second: Phone = {};
+  const pairs = (phone: Phone) => on(phone, () => syncPairs(db, 'u1'));
+
+  await change(first, (data) => answerPair(data, 'saco lixo', 'saco lixo forte', true, 1));
+  await pairs(first);
+  expect((await pairs(second)).pairs?.['saco lixo+saco lixo forte']).toMatchObject({ same: true });
+
+  await change(second, (data) => forgetPair(data, 'saco lixo+saco lixo forte', 2));
+  await pairs(second);
+  expect((await pairs(first)).pairs?.['saco lixo+saco lixo forte']).toMatchObject({ deleted: true });
 });
