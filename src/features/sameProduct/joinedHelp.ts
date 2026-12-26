@@ -2,23 +2,32 @@ import type { HelpTopic } from '@/shared/ui/HelpButton';
 
 export const JOINED_HELP: HelpTopic[] = [
   {
+    icon: 'link',
     title: 'Para que serve juntar',
-    text: 'Para o app saber que dois nomes são o mesmo produto. O que você pagou nos meses anteriores vira a base de preço, e o que já está na compra não é cobrado como faltando.',
+    lines: [
+      'Diz ao app que dois nomes são o mesmo produto.',
+      'O preço dos meses anteriores vira a base.',
+      'O que já está na compra não aparece como faltando.',
+    ],
   },
   {
+    icon: 'shield',
     title: 'Não duplica nada',
-    text: 'Juntar não cria, não apaga e não muda item da sua compra. O total continua o mesmo.',
+    lines: ['Não cria, não apaga e não muda itens da compra.', 'O total continua o mesmo.'],
   },
   {
+    icon: 'help-circle',
     title: 'Por que há nomes juntos?',
-    text: 'Porque alguém respondeu “É o mesmo” ou usou “Juntar com outro nome”. O app não junta nomes diferentes sozinho.',
+    lines: ['Alguém respondeu “É o mesmo” ou usou “Juntar com outro nome”.', 'O app não junta nomes diferentes sozinho.'],
   },
   {
-    title: 'O que ele já entende como igual',
-    text: 'O mesmo nome mudando só maiúscula, acento, plural ou a medida escrita (1kg, 2L).',
+    icon: 'check-circle',
+    title: 'O que já conta como igual',
+    lines: ['O mesmo nome mudando só maiúscula, acento, plural ou a medida escrita (1kg, 2L).'],
   },
   {
+    icon: 'corner-up-left',
     title: 'Como desfazer',
-    text: 'Em Preços, toque no produto e depois em “Separar”, ao lado do nome.',
+    lines: ['Em Preços, toque no produto.', 'Depois toque em “Separar”, ao lado do nome.'],
   },
 ];
