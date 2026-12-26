@@ -3,16 +3,16 @@ import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/shared/ui/Button';
-import { Chip } from '@/shared/ui/Chip';
 import { DataGate } from '@/shared/ui/DataGate';
 import { Dialog } from '@/shared/ui/Dialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { useRefresh } from '@/shared/hooks/useRefresh';
-import { monthTitle, plural, shortMonth } from '@/shared/lib/format';
+import { monthTitle, shortMonth } from '@/shared/lib/format';
 import { Header } from '@/shared/ui/Header';
 import { ItemSheet } from '@/features/purchase/ItemSheet';
-import { MissingCard } from '@/features/missing/MissingCard';
+import { MissingRow } from '@/features/missing/MissingRow';
 import { MISSING_HELP } from '@/features/missing/missingHelp';
+import { TargetPicker } from '@/features/missing/TargetPicker';
 import { HelpButton } from '@/shared/ui/HelpButton';
 import { SamePickerSheet } from '@/features/sameProduct/SamePickerSheet';
 import { SameProductSheet } from '@/features/sameProduct/SameProductSheet';
@@ -69,7 +69,6 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
   const fresh = receiver ? undefined : first;
   const receiverId = receiver?.id ?? first.id;
   const receiverName = purchaseName(receiver ?? addPurchase(data, first).purchases[first.id]!);
-  const shortName = receiverName.length > 24 ? `${receiverName.slice(0, 23).trimEnd()}…` : receiverName;
   const reopening = isFinished(receiver);
   const actions = useItemActions(receiverId, fresh, reopening);
   const { items, monthsUsed } = useMemo(() => findMissing(data, target), [data, target]);
@@ -146,40 +145,27 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
         <>
           {!taking && <Toast notice={actions.notice} />}
           {failed && <Text className="text-caption text-missing">Não consegui salvar no aparelho. Tente de novo.</Text>}
-          {!empty && isCurrent && (
-            <View className="gap-1.5">
-              <Text className="text-caption text-muted">
-                {reopening
-                  ? `“Peguei” reabre ${shortName} e adiciona nela.`
-                  : `“Peguei” adiciona em ${shortName}${fresh ? ', uma compra nova' : ''}.`}
-                {purchases.length > 0 ? ' Toque para trocar:' : ''}
-              </Text>
-              {purchases.length > 0 && (
-                <ScrollView horizontal className="grow-0" contentContainerClassName="gap-2">
-                  {[...purchases].reverse().map((purchase) => (
-                    <Chip
-                      key={purchase.id}
-                      truncate
-                      label={`${purchaseName(purchase)}${isFinished(purchase) ? ' · finalizada' : ''}`}
-                      selected={purchase.id === receiver?.id}
-                      onPress={() =>
-                        isFinished(purchase) && purchase.id !== receiver?.id
-                          ? setReopenAsk(purchase)
-                          : setChosen(purchase.id)
-                      }
-                    />
-                  ))}
-                  {!data.purchases[first.id] && (
-                    <Chip label="Nova compra" selected={!receiver} onPress={() => setChosen(first.id)} />
-                  )}
-                </ScrollView>
-              )}
-            </View>
-          )}
           {empty ? (
             <Button label="Voltar à compra" onPress={back} />
           ) : (
-            <PriceTag caption={`${monthName(month)} até agora`} cents={total} />
+            <PriceTag compact caption={`${monthName(month)} até agora`} cents={total} />
+          )}
+          {!empty && isCurrent && (
+            <TargetPicker
+              name={receiverName}
+              reopening={reopening}
+              fresh={Boolean(fresh)}
+              options={[...purchases]
+                .reverse()
+                .map((purchase) => ({ id: purchase.id, label: purchaseName(purchase), finished: isFinished(purchase) }))}
+              selected={receiver?.id}
+              onPick={(id) => {
+                const purchase = data.purchases[id];
+                if (purchase && isFinished(purchase) && id !== receiver?.id) setReopenAsk(purchase);
+                else setChosen(id);
+              }}
+              onNew={data.purchases[first.id] ? undefined : () => setChosen(first.id)}
+            />
           )}
         </>
       }>
@@ -193,32 +179,32 @@ function MissingScreen({ data, month }: { data: Data; month: MonthKey }) {
       {empty ? (
         <EmptyState icon="check" title={empty.title} message={empty.message} refreshControl={refresh} />
       ) : (
-        <ScrollView refreshControl={refresh} contentContainerClassName="gap-2.5 px-4 pb-2">
-          <Text className="text-body text-ink">
-            <Text className="font-bold text-missing">{plural(items.length, 'item', 'itens')}</Text> que você costuma levar ou levou em{' '}
-            {monthName(monthsUsed[0]!)} {items.length === 1 ? 'não está' : 'não estão'} em {monthName(target)}. Juntos, cerca de{' '}
-            <Text className="font-bold">{formatCents(estimate)}</Text>.
-          </Text>
-          {monthsUsed.length === 1 && (
-            <Text className="text-caption text-muted">Só há um mês antes, então mostro tudo dele.</Text>
-          )}
-          {items.map((item) => {
-            const match = similar.get(item.key);
-            return (
-              <MissingCard
-                key={item.key}
-                item={item}
-                months={monthsUsed.length}
-                listed={listed.has(item.key)}
-                onList={() => putOnList(item)}
-                onSkip={isCurrent ? () => skip(item) : undefined}
-                onTake={isCurrent ? () => setTaking(item) : undefined}
-                similar={match?.name}
-                onSimilar={() => match && setAsked(match.suggestion)}
-                onSame={choicesFor(item.key).length ? () => setJoining(item) : undefined}
-              />
-            );
-          })}
+        <ScrollView refreshControl={refresh} contentContainerClassName="gap-2 px-4 pb-2">
+          <View accessible className="flex-row flex-wrap items-baseline justify-between gap-x-3">
+            <Text className="text-item font-extrabold text-missing">
+              {items.length === 1 ? 'Falta 1 item' : `Faltam ${items.length} itens`}
+            </Text>
+            <Text className="text-caption tabular-nums text-muted">cerca de {formatCents(estimate)}</Text>
+          </View>
+          <View>
+            {items.map((item) => {
+              const match = similar.get(item.key);
+              return (
+                <MissingRow
+                  key={item.key}
+                  item={item}
+                  months={monthsUsed.length}
+                  listed={listed.has(item.key)}
+                  onList={() => putOnList(item)}
+                  onSkip={isCurrent ? () => skip(item) : undefined}
+                  onTake={isCurrent ? () => setTaking(item) : undefined}
+                  similar={match?.name}
+                  onSimilar={() => match && setAsked(match.suggestion)}
+                  onSame={choicesFor(item.key).length ? () => setJoining(item) : undefined}
+                />
+              );
+            })}
+          </View>
         </ScrollView>
       )}
       {reopenAsk && (
