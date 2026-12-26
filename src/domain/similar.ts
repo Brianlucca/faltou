@@ -12,7 +12,7 @@ export type Candidate = Priced & { lastMonth: MonthKey };
 
 export type Blocked = 'unit' | 'size' | 'nosize';
 
-export type Choice = Candidate & { blocked?: Blocked; separated?: boolean; similar?: boolean };
+export type Choice = Candidate & { blocked?: Blocked; separated?: boolean; similar?: boolean; together?: boolean };
 
 export type Row = { unit: Unit; size: string };
 
@@ -33,6 +33,7 @@ type Product = {
   lastMonth: MonthKey;
   lastBySize: Map<string, MonthKey>;
   bought: Bought[];
+  purchases: Set<string>;
 };
 
 function sizeOf(name: string): string {
@@ -59,6 +60,7 @@ function register(products: Map<string, Product>, item: Item, month: MonthKey, p
     lastMonth: month,
     lastBySize: new Map(),
     bought: [],
+    purchases: new Set(),
   };
   const priced = !!item.unitCents;
   if (priced || !product.latest.unitCents) {
@@ -69,6 +71,7 @@ function register(products: Map<string, Product>, item: Item, month: MonthKey, p
   const size = sizeKey(item.name);
   const sized = `${unit}|${size}`;
   product.lastMonth = month;
+  product.purchases.add(purchaseId);
   if (size) product.lastBySize.set(sized, month);
   if (size && (priced || !product.bySize.get(sized)?.unitCents)) {
     product.bySize.set(sized, { key, name: item.name, unit, unitCents: priced ? item.unitCents : null, month });
@@ -152,6 +155,7 @@ function mergeGroup(a: Product, b: Product): Product {
     latest: preferred(a.latest, b.latest),
     units: new Set([...a.units, ...b.units]),
     bySize,
+    purchases: new Set([...a.purchases, ...b.purchases]),
   };
 }
 
@@ -214,6 +218,7 @@ export function sameChoices(data: Data): (key: string, row?: Row) => Choice[] {
         ...choiceFor(own, other, row),
         separated: different(key, other.latest.key),
         similar: similar.has(canon(other.latest.key)),
+        together: [...other.purchases].some((id) => own.purchases.has(id)),
       }));
   };
 }
