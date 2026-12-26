@@ -1,3 +1,4 @@
+import { itemKeys } from './equivalence';
 import { isInteger, isRecord } from './guards';
 import { itemKey } from './normalize';
 import type { Data, Item, ListEntry } from './types';
@@ -48,6 +49,51 @@ export function addEntry(data: Data, name: string, now = Date.now()): Data {
   return withEntries(data, [change(entry, { name: clean, createdAt, done: false, deleted: false, doneBy: undefined }, now)]);
 }
 
+export function nameTaken(data: Data, id: string, name: string): boolean {
+  const target = itemKey(name.trim());
+  const other = entryOf(data.list, target);
+  return target !== id && !!other && !other.deleted;
+}
+
+export function renameEntry(data: Data, id: string, name: string, now = Date.now()): Data {
+  const entry = entryOf(data.list, id);
+  const clean = name.trim();
+  const target = clean ? itemKey(clean) : '';
+  if (!entry || entry.deleted || !target || /^__.*__$/.test(target)) return data;
+  if (clean === entry.name || nameTaken(data, id, clean)) return data;
+  if (target === id) return withEntries(data, [change(entry, { name: clean }, now)]);
+  const { createdAt, done, doneBy } = entry;
+  const moved = { name: clean, createdAt, done, doneBy, deleted: false };
+  const buried = entryOf(data.list, target) ?? { id: target, ...moved, updatedAt: now - 1 };
+  return withEntries(data, [change(entry, { deleted: true }, now), change(buried, moved, now)]);
+}
+
+export function addNames(data: Data, names: string[], now = Date.now()): Data {
+  const keys = itemKeys(data);
+  return names.reduce((next, name) => {
+    const group = keys.of(name);
+    const known = allEntries(next).filter((entry) => !entry.deleted && keys.canon(entry.id) === group);
+    if (known.some((entry) => !entry.done)) return next;
+    return known[0] ? setEntryDone(next, known[0].id, false, now) : addEntry(next, name, now);
+  }, data);
+}
+
+export function changedEntries(before: Data, after: Data): ListEntry[] {
+  return allEntries(after).filter((entry) => entryOf(before.list, entry.id) !== entry);
+}
+
+export function revertList(data: Data, before: Data, after: Data, now = Date.now()): Data {
+  const reverted = changedEntries(before, after).flatMap((entry) => {
+    const current = entryOf(data.list, entry.id);
+    if (!current || !sameEntry(current, entry)) return [];
+    const old = entryOf(before.list, entry.id);
+    if (!old) return [change(current, { deleted: true }, now)];
+    const { name, createdAt, done, deleted, doneBy } = old;
+    return [change(current, { name, createdAt, done, deleted, doneBy }, now)];
+  });
+  return withEntries(data, reverted);
+}
+
 export function setEntryDone(data: Data, id: string, done: boolean, now = Date.now()): Data {
   return edit(data, id, (entry) => !entry.deleted && entry.done !== done, { done, doneBy: undefined }, now);
 }
@@ -66,11 +112,12 @@ export function clearDone(data: Data, now = Date.now()): Data {
 }
 
 export function tickList(data: Data, items: Item[], now = Date.now()): Data {
-  return items.reduce(
-    (next, item) =>
-      edit(next, itemKey(item.name), (entry) => !entry.deleted && !entry.done, { done: true, doneBy: item.id }, now),
-    data,
-  );
+  const keys = itemKeys(data);
+  return items.reduce((next, item) => {
+    const key = keys.of(item.name);
+    const open = allEntries(next).filter((entry) => !entry.deleted && !entry.done && keys.canon(entry.id) === key);
+    return withEntries(next, open.map((entry) => change(entry, { done: true, doneBy: item.id }, now)));
+  }, data);
 }
 
 export function untickList(data: Data, itemIds: string[], now = Date.now()): Data {
@@ -81,9 +128,10 @@ export function untickList(data: Data, itemIds: string[], now = Date.now()): Dat
 
 export function moveTicks(data: Data, fromIds: string[], items: Item[], now = Date.now()): Data {
   const from = new Set(fromIds);
+  const keys = itemKeys(data);
   const moved = allEntries(data).flatMap((entry) => {
     if (entry.deleted || !entry.done || !entry.doneBy || !from.has(entry.doneBy)) return [];
-    const heir = items.find((item) => itemKey(item.name) === entry.id);
+    const heir = items.find((item) => keys.of(item.name) === keys.canon(entry.id));
     return heir ? [change(entry, { doneBy: heir.id }, now)] : [];
   });
   return withEntries(data, moved);
