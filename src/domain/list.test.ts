@@ -12,6 +12,8 @@ import {
   restoreEntry,
   sameList,
   setEntryDone,
+  tickEntry,
+  tickedBy,
   tickList,
   type List,
 } from './list';
@@ -128,4 +130,17 @@ test('editar um item mantém marcado, posição e permite desfazer', () => {
   expect(renameEntry(before, 'leite', 'arroz', 4)).toBe(before);
   expect(nameTaken(before, 'leite', 'arroz')).toBe(true);
   expect(mergeList(before.list, after.list).arroz?.deleted).toBe(true);
+});
+
+test('escolhido pela lista marca mesmo com outro nome, e desfazer a exclusão marca de novo', () => {
+  const { data, id } = shopping();
+  const item = makeItem('Pilão 500g');
+  const bought = tickEntry(addItems(data, id, [item], NOW), 'cafe', item.id, NOW);
+  expect(names(bought)).toContainEqual(['Café', true]);
+  const ticked = tickedBy(bought, item.id);
+  const removed = removeItem(bought, id, item.id);
+  expect(names(removed)).toContainEqual(['Café', false]);
+  const restored = restoreItem(removed, id, item, 0, ticked, NOW);
+  expect(names(restored)).toContainEqual(['Café', true]);
+  expect(restored.list!.cafe!.doneBy).toBe(restored.purchases[id]!.items[0]!.id);
 });

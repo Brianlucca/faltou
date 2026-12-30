@@ -189,7 +189,7 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
             onDiscard={receipt.discard}
           />
         )}
-        <PendingList entries={pending} onPick={(name) => changeSheet({ kind: 'add', name })} />
+        <PendingList entries={pending} onPick={({ id, name }) => changeSheet({ kind: 'add', name, entryId: id })} />
         {items.length === 0 ? (
           <EmptyState
             icon="shopping-cart"

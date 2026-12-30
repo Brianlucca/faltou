@@ -1,6 +1,6 @@
 import { readPairs } from './equivalence';
 import { isInteger, isRecord } from './guards';
-import { moveTicks, readList, tickList, untickList } from './list';
+import { moveTicks, readList, tickEntry, tickList, untickList } from './list';
 import { isMonthKey, monthKeyOf } from './month';
 import { UNITS, type Amount, type Closing, type Data, type Item, type ItemDraft, type MonthKey, type Purchase, type Unit } from './types';
 
@@ -306,9 +306,10 @@ function copyOf(item: Item, now: number): Item {
   return { ...item, id: createId(now) };
 }
 
-export function restoreItem(data: Data, id: string, item: Item, index: number, now = Date.now()): Data {
+export function restoreItem(data: Data, id: string, item: Item, index: number, ticked: string[] = [], now = Date.now()): Data {
   const restored = copyOf(item, now);
-  const next = addItems(data, id, [restored], now);
+  const added = addItems(data, id, [restored], now);
+  const next = ticked.reduce((current, entry) => tickEntry(current, entry, restored.id, now), added);
   const purchase = next.purchases[id]!;
   const items = purchase.items.slice(0, -1);
   items.splice(index, 0, restored);

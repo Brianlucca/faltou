@@ -120,6 +120,16 @@ export function tickList(data: Data, items: Item[], now = Date.now()): Data {
   }, data);
 }
 
+export function tickEntry(data: Data, id: string, itemId: string, now = Date.now()): Data {
+  return edit(data, id, (entry) => !entry.deleted && !entry.done, { done: true, doneBy: itemId }, now);
+}
+
+export function tickedBy(data: Data, itemId: string): string[] {
+  return allEntries(data)
+    .filter((entry) => !entry.deleted && entry.done && entry.doneBy === itemId)
+    .map((entry) => entry.id);
+}
+
 export function untickList(data: Data, itemIds: string[], now = Date.now()): Data {
   const ids = new Set(itemIds);
   const ticked = allEntries(data).filter((entry) => !entry.deleted && entry.done && entry.doneBy && ids.has(entry.doneBy));
