@@ -14,7 +14,7 @@ export function useItemActions(purchaseId: string, fresh?: Omit<Purchase, 'numbe
     await update((data) => {
       const base = fresh ? addPurchase(data, fresh) : data;
       const added = addItems(reopen ? reopenPurchase(base, purchaseId) : base, purchaseId, [item]);
-      return entryId ? tickEntry(added, entryId, item.id) : added;
+      return entryId ? tickEntry(added, entryId, item) : added;
     });
     show(`${displayName(item.name)} adicionado`, () =>
       update((data) => {

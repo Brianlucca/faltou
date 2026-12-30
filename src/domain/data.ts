@@ -309,7 +309,7 @@ function copyOf(item: Item, now: number): Item {
 export function restoreItem(data: Data, id: string, item: Item, index: number, ticked: string[] = [], now = Date.now()): Data {
   const restored = copyOf(item, now);
   const added = addItems(data, id, [restored], now);
-  const next = ticked.reduce((current, entry) => tickEntry(current, entry, restored.id, now), added);
+  const next = ticked.reduce((current, entry) => tickEntry(current, entry, restored, now), added);
   const purchase = next.purchases[id]!;
   const items = purchase.items.slice(0, -1);
   items.splice(index, 0, restored);

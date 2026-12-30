@@ -120,8 +120,10 @@ export function tickList(data: Data, items: Item[], now = Date.now()): Data {
   }, data);
 }
 
-export function tickEntry(data: Data, id: string, itemId: string, now = Date.now()): Data {
-  return edit(data, id, (entry) => !entry.deleted && !entry.done, { done: true, doneBy: itemId }, now);
+export function tickEntry(data: Data, id: string, item: Item, now = Date.now()): Data {
+  const bought = `${itemKey(item.name)} `;
+  const open = (entry: ListEntry) => !entry.deleted && !entry.done && bought.startsWith(`${itemKey(entry.name)} `);
+  return edit(data, id, open, { done: true, doneBy: item.id }, now);
 }
 
 export function tickedBy(data: Data, itemId: string): string[] {
