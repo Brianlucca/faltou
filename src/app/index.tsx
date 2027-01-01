@@ -24,7 +24,7 @@ import { findMissing } from '@/domain/missing';
 import { similarBought } from '@/domain/similar';
 import { similarText } from '@/features/missing/similarText';
 import { formatCents, totalCents } from '@/domain/money';
-import { monthKeyOf, monthName, previousMonth } from '@/domain/month';
+import { monthKeyOf, monthName } from '@/domain/month';
 import type { Data, MonthKey } from '@/domain/types';
 import { useData } from '@/storage/useData';
 
@@ -57,15 +57,6 @@ function PurchasesTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => vo
   const comparable = months.filter((key) => monthItems(data, key).length > 0).length >= 2;
   const priced = months.some((key) => monthItems(data, key).some((item) => !!item.unitCents));
 
-  const previous = previousMonth(current);
-  const missingLink = monthItems(data, previous).length ? (
-    <Button
-      label={`O que faltou em ${monthName(current)}`}
-      variant="ghost"
-      onPress={() => router.push(`/faltou?mes=${current}`)}
-    />
-  ) : null;
-
   return (
     <Screen
       header={<HomeHeader tab="purchases" onTab={onTab} />}
@@ -74,7 +65,6 @@ function PurchasesTab({ data, onTab }: { data: Data; onTab: (tab: HomeTab) => vo
           <Toast notice={undo} />
           {failed && <Text className="text-caption text-missing">Não consegui salvar no aparelho. Tente de novo.</Text>}
           {!hasCurrent && <Button label="Nova compra" icon="plus" onPress={() => start(current)} />}
-          {!hasCurrent && missingLink}
           {months.length === 0 && (
             <View className="rounded-card bg-surface px-3.5">
               <ActionRow icon="calendar" label="Lançar um mês passado" onPress={() => setPickingPast(true)} />

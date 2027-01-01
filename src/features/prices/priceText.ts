@@ -44,7 +44,7 @@ function placeText(market?: string): string {
 export function cheaperNote({ unit, differenceCents, market, here }: Cheaper): string {
   const per = unit === 'kg' || unit === 'L' ? `/${unit}` : '';
   const amount = `${formatCents(differenceCents)}${per} mais barato`;
-  return here ? `Aqui: ${amount} que ${placeText(market)}` : `${amount} ${placeText(market)}`;
+  return `${amount} ${here ? 'que ' : ''}${placeText(market)}`;
 }
 
 export function cheaperText(cheaper: Cheaper): string {
