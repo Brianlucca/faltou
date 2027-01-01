@@ -1,4 +1,4 @@
-import { itemKeys } from './equivalence';
+import { itemKeys, type ItemKeys } from './equivalence';
 import { isInteger, isRecord } from './guards';
 import { itemKey } from './normalize';
 import type { Data, Item, ListEntry } from './types';
@@ -68,14 +68,42 @@ export function renameEntry(data: Data, id: string, name: string, now = Date.now
   return withEntries(data, [change(entry, { deleted: true }, now), change(buried, moved, now)]);
 }
 
+function reopenOwn(data: Data, name: string, now: number): Data {
+  const id = itemKey(name.trim());
+  const entry = entryOf(data.list, id);
+  return entry && !entry.deleted ? setEntryDone(data, id, false, now) : addEntry(data, name, now);
+}
+
+function groupLines(data: Data, keys: ItemKeys, group: string): ListEntry[] {
+  return allEntries(data).filter((entry) => !entry.deleted && keys.canon(entry.id) === group);
+}
+
+function splitNames(keys: ItemKeys, names: string[]): (name: string) => boolean {
+  return (name) => names.some((other) => itemKey(other) !== itemKey(name) && keys.of(other) === keys.of(name));
+}
+
 export function addNames(data: Data, names: string[], now = Date.now()): Data {
   const keys = itemKeys(data);
+  const isSplit = splitNames(keys, names);
   return names.reduce((next, name) => {
-    const group = keys.of(name);
-    const known = allEntries(next).filter((entry) => !entry.deleted && keys.canon(entry.id) === group);
+    if (isSplit(name)) return reopenOwn(next, name, now);
+    const known = groupLines(next, keys, keys.of(name));
     if (known.some((entry) => !entry.done)) return next;
     return known[0] ? setEntryDone(next, known[0].id, false, now) : addEntry(next, name, now);
   }, data);
+}
+
+export function alreadyListed(data: Data, names: string[]): string[] {
+  const keys = itemKeys(data);
+  const isSplit = splitNames(keys, names);
+  const found = new Map<string, string>();
+  for (const name of names) {
+    const own = entryOf(data.list, itemKey(name));
+    const lines = isSplit(name) ? (own && !own.deleted ? [own] : []) : groupLines(data, keys, keys.of(name));
+    const key = isSplit(name) ? itemKey(name) : keys.of(name);
+    if (lines.some((entry) => !entry.done) && !found.has(key)) found.set(key, name);
+  }
+  return [...found.values()];
 }
 
 export function changedEntries(before: Data, after: Data): ListEntry[] {
@@ -111,13 +139,27 @@ export function clearDone(data: Data, now = Date.now()): Data {
   return withEntries(data, done.map((entry) => change(entry, { deleted: true }, now)));
 }
 
+function ownLine(data: Data, name: string): ListEntry | undefined {
+  const entry = entryOf(data.list, itemKey(name));
+  return entry && !entry.deleted ? entry : undefined;
+}
+
 export function tickList(data: Data, items: Item[], now = Date.now()): Data {
   const keys = itemKeys(data);
-  return items.reduce((next, item) => {
-    const key = keys.of(item.name);
-    const open = allEntries(next).filter((entry) => !entry.deleted && !entry.done && keys.canon(entry.id) === key);
+  const ownFirst = [...items].sort((a, b) => Number(!ownLine(data, a.name)) - Number(!ownLine(data, b.name)));
+  return ownFirst.reduce((next, item) => {
+    const own = ownLine(next, item.name);
+    const lines = own ? [own] : groupLines(next, keys, keys.of(item.name));
+    const open = lines.filter((entry) => !entry.done);
     return withEntries(next, open.map((entry) => change(entry, { done: true, doneBy: item.id }, now)));
   }, data);
+}
+
+export function pendingEntries(data: Data, items: Item[]): ListEntry[] {
+  const keys = itemKeys(data);
+  const covers = (item: Item, entry: ListEntry) =>
+    itemKey(item.name) === entry.id || (keys.of(item.name) === keys.canon(entry.id) && !ownLine(data, item.name));
+  return listEntries(data).filter((entry) => !entry.done && !items.some((item) => covers(item, entry)));
 }
 
 export function tickEntry(data: Data, id: string, item: Item, now = Date.now()): Data {
@@ -143,7 +185,8 @@ export function moveTicks(data: Data, fromIds: string[], items: Item[], now = Da
   const keys = itemKeys(data);
   const moved = allEntries(data).flatMap((entry) => {
     if (entry.deleted || !entry.done || !entry.doneBy || !from.has(entry.doneBy)) return [];
-    const heir = items.find((item) => keys.of(item.name) === keys.canon(entry.id));
+    const heir =
+      items.find((item) => itemKey(item.name) === entry.id) ?? items.find((item) => keys.of(item.name) === keys.canon(entry.id));
     return heir ? [change(entry, { doneBy: heir.id }, now)] : [];
   });
   return withEntries(data, moved);
