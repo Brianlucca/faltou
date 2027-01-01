@@ -33,8 +33,7 @@ import { usePurchaseParam } from '@/features/purchase/usePurchaseParam';
 import { useRefresh } from '@/shared/hooks/useRefresh';
 import { useSwipeHint } from '@/shared/hooks/useSwipeHint';
 import { isFinished, purchaseName, setBudget } from '@/domain/data';
-import { itemKeys } from '@/domain/equivalence';
-import { listEntries } from '@/domain/list';
+import { pendingEntries } from '@/domain/list';
 import { findMissing } from '@/domain/missing';
 import { cheaperByItem, priceChanges } from '@/domain/prices';
 import { totalCents, unpricedCount } from '@/domain/money';
@@ -89,9 +88,7 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
   const changes = useMemo(() => priceChanges(data, id), [data, id]);
   const cheaper = useMemo(() => cheaperByItem(data, id), [data, id]);
   const shoppingNow = !finished && month === monthKeyOf(new Date());
-  const names = itemKeys(data);
-  const inCart = new Set(items.map((item) => names.of(item.name)));
-  const pending = shoppingNow ? listEntries(data).filter((entry) => !entry.done && !inCart.has(names.of(entry.name))) : [];
+  const pending = shoppingNow ? pendingEntries(data, items) : [];
   const receipt = usePendingReceipt(id);
   const warning = !finished && !dismissed && nudgeDue(missing.length, items.length);
   const dismissWarning = () => {
@@ -189,7 +186,7 @@ function PurchaseScreen({ data, purchase }: { data: Data; purchase: Purchase }) 
             onDiscard={receipt.discard}
           />
         )}
-        <PendingList entries={pending} onPick={(name) => changeSheet({ kind: 'add', name })} />
+        <PendingList entries={pending} onPick={({ id, name }) => changeSheet({ kind: 'add', name, entryId: id })} />
         {items.length === 0 ? (
           <EmptyState
             icon="shopping-cart"

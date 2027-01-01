@@ -1,4 +1,5 @@
 import { addItems, addPurchase, createItem, removeItem, reopenPurchase, restoreItem, setFinished } from '@/domain/data';
+import { tickedBy, tickEntry } from '@/domain/list';
 import type { Item, ItemDraft, Purchase } from '@/domain/types';
 import { displayName } from '@/shared/lib/displayName';
 import { useData } from '@/storage/useData';
@@ -8,11 +9,12 @@ export function useItemActions(purchaseId: string, fresh?: Omit<Purchase, 'numbe
   const { update } = useData();
   const { notice, show } = useUndo();
 
-  const add = async (draft: ItemDraft) => {
+  const add = async (draft: ItemDraft, entryId?: string) => {
     const item = createItem(draft);
     await update((data) => {
       const base = fresh ? addPurchase(data, fresh) : data;
-      return addItems(reopen ? reopenPurchase(base, purchaseId) : base, purchaseId, [item]);
+      const added = addItems(reopen ? reopenPurchase(base, purchaseId) : base, purchaseId, [item]);
+      return entryId ? tickEntry(added, entryId, item) : added;
     });
     show(`${displayName(item.name)} adicionado`, () =>
       update((data) => {
@@ -23,12 +25,16 @@ export function useItemActions(purchaseId: string, fresh?: Omit<Purchase, 'numbe
   };
 
   const remove = async (item: Item, index: number) => {
+    let ticked: string[] = [];
     try {
-      await update((data) => removeItem(data, purchaseId, item.id));
+      await update((data) => {
+        ticked = tickedBy(data, item.id);
+        return removeItem(data, purchaseId, item.id);
+      });
     } catch {
       return false;
     }
-    show(`${displayName(item.name)} excluído`, () => update((data) => restoreItem(data, purchaseId, item, index)));
+    show(`${displayName(item.name)} excluído`, () => update((data) => restoreItem(data, purchaseId, item, index, ticked)));
     return true;
   };
 

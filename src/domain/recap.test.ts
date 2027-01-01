@@ -1,5 +1,17 @@
 import { joinPair } from './equivalence';
-import { addEntry, addNames, listEntries, removeEntry, revertList, setEntryDone } from './list';
+import {
+  addEntry,
+  addNames,
+  alreadyListed,
+  listEntries,
+  moveTicks,
+  pendingEntries,
+  removeEntry,
+  revertList,
+  setEntryDone,
+  tickedBy,
+  tickList,
+} from './list';
 import { priciestItem } from './money';
 import { cheaperByItem, cheaperElsewhere, cheaperInLastMonth, priceProducts } from './prices';
 import { makeData, makeItem } from './testing';
@@ -112,5 +124,87 @@ describe('cheaperByItem', () => {
       [paid.id, { key: 'arroz|un', name: 'Arroz', unit: 'un', differenceCents: 300, market: 'Extra' }],
       [salt.id, { key: 'sal|un', name: 'Sal', unit: 'un', differenceCents: 100, market: 'Extra', here: true }],
     ]);
+  });
+});
+
+describe('addNames com dois itens juntados na mesma compra', () => {
+  const joined = () => joinPair(makeData({}), 'banana', 'teste', 1);
+  const lines = (data: Data) => listEntries(data).map((entry) => [entry.name, entry.done]);
+  const both = [['teste', false], ['Banana', false]];
+
+  it('leva uma linha para cada um e não duplica ao tocar de novo', () => {
+    const next = addNames(joined(), ['teste', 'Banana', 'banana 1kg'], 2);
+
+    expect(lines(next)).toEqual(both);
+    expect(addNames(next, ['teste', 'Banana'], 3)).toBe(next);
+  });
+
+  it('acrescenta o que falta quando o outro já está aberto na Lista', () => {
+    const listed = addEntry(joined(), 'teste', 2);
+
+    expect(lines(addNames(listed, ['teste', 'Banana'], 3))).toEqual(both);
+    expect(addNames(listed, ['Banana'], 3)).toBe(listed);
+  });
+
+  it('reabre o marcado como comprado', () => {
+    const bought = setEntryDone(addEntry(addEntry(joined(), 'teste', 2), 'Banana', 3), 'banana', true, 4);
+
+    expect(lines(addNames(bought, ['teste', 'Banana'], 5))).toEqual(both);
+  });
+
+  it('traz de volta o excluído e o desfazer devolve como estava', () => {
+    const before = removeEntry(addEntry(addEntry(joined(), 'teste', 2), 'Banana', 3), 'banana', 4);
+    const after = addNames(before, ['teste', 'Banana'], 5);
+
+    expect(listEntries(after).map((entry) => entry.name).sort()).toEqual(['Banana', 'teste']);
+    expect(lines(revertList(after, before, after, 6))).toEqual([['teste', false]]);
+  });
+});
+
+describe('marcação com dois itens juntados', () => {
+  const NOW = new Date(2026, 11, 10).getTime();
+  const buy = (data: Data, ...names: string[]) => tickList(data, names.map((name) => item(name, 100)), NOW);
+  const done = (data: Data) =>
+    Object.fromEntries(listEntries(data).map((entry) => [entry.name, entry.done]));
+  const both = () => addEntry(addEntry(joinPair(makeData({}), 'banana', 'teste', 1), 'teste', 2), 'Banana', 3);
+
+  it('marca só a linha de mesmo nome', () => {
+    expect(done(buy(both(), 'teste'))).toEqual({ teste: true, Banana: false });
+    expect(done(buy(buy(both(), 'teste'), 'teste'))).toEqual({ teste: true, Banana: false });
+  });
+
+  it('sem linha de mesmo nome marca pelo grupo, depois das linhas de mesmo nome', () => {
+    const only = addEntry(joinPair(makeData({}), 'banana', 'teste', 1), 'Banana', 3);
+
+    expect(done(buy(only, 'teste'))).toEqual({ Banana: true });
+    expect(tickedBy(buy(only, 'teste', 'Banana'), 'Banana-100-un')).toEqual(['banana']);
+  });
+
+  it('mantém como pendente na compra a linha que a marcação não alcança', () => {
+    const pending = (data: Data, ...names: string[]) =>
+      pendingEntries(data, names.map((name) => item(name, 100))).map((entry) => entry.name);
+    const only = addEntry(joinPair(makeData({}), 'banana', 'teste', 1), 'Banana', 3);
+
+    expect(pending(buy(both(), 'teste'), 'teste')).toEqual(['Banana']);
+    expect(pending(only, 'teste')).toEqual([]);
+    expect(pending(only, 'Banana')).toEqual([]);
+  });
+
+  it('na troca do cupom a marca vai para o item de mesmo nome', () => {
+    const bought = buy(both(), 'Banana');
+    const heirs = [item('teste', 100), item('Banana', 200)];
+
+    expect(tickedBy(moveTicks(bought, ['Banana-100-un'], heirs, NOW), 'Banana-200-un')).toEqual(['banana']);
+  });
+});
+
+describe('alreadyListed', () => {
+  it('diz quais não entraram porque já estavam abertos', () => {
+    let data = addEntry(addEntry(makeData({}), 'Banana', 1), 'Leite', 2);
+    data = setEntryDone(data, 'leite', true, 3);
+
+    expect(alreadyListed(data, ['Banana', 'banana 1kg', 'Leite', 'Sal'])).toEqual(['Banana']);
+    expect(alreadyListed(joinPair(data, 'banana', 'teste', 4), ['teste', 'Banana'])).toEqual(['Banana']);
+    expect(alreadyListed(joinPair(data, 'banana', 'teste', 4), ['teste'])).toEqual(['teste']);
   });
 });

@@ -15,9 +15,9 @@ import { EMPTY_DRAFT, toDraft } from './useItemDraft';
 import type { useItemActions } from './useItemActions';
 
 export type SheetState =
-  | { kind: 'add'; code?: string; name?: string }
-  | { kind: 'scan' }
-  | { kind: 'label'; label: Label; photo: string }
+  | { kind: 'add'; code?: string; name?: string; entryId?: string }
+  | { kind: 'scan'; entryId?: string }
+  | { kind: 'label'; label: Label; photo: string; entryId?: string }
   | { kind: 'edit'; item: Item }
   | { kind: 'finish' }
   | null;
@@ -57,9 +57,9 @@ export function MonthSheets({ data, purchase, state, onChange, actions, reminder
     return (
       <Sheet full onClose={close}>
         <AisleCamera
-          onLabel={(label, photo) => onChange({ kind: 'label', label, photo })}
-          onBarcode={(code, name) => onChange({ kind: 'add', code, name })}
-          onType={() => onChange({ kind: 'add' })}
+          onLabel={(label, photo) => onChange({ kind: 'label', label, photo, entryId: state.entryId })}
+          onBarcode={(code, name) => onChange({ kind: 'add', code, name, entryId: state.entryId })}
+          onType={() => onChange({ kind: 'add', entryId: state.entryId })}
           onClose={close}
         />
       </Sheet>
@@ -95,7 +95,7 @@ export function MonthSheets({ data, purchase, state, onChange, actions, reminder
 
   if (state.kind === 'label') {
     const add = async (draft: ItemDraft) => {
-      await actions.add(draft);
+      await actions.add(draft, state.entryId);
       close();
     };
     return (
@@ -107,16 +107,19 @@ export function MonthSheets({ data, purchase, state, onChange, actions, reminder
         photo={state.photo}
         total={totalCents(items)}
         onSave={add}
-        onRetake={() => onChange({ kind: 'scan' })}
+        onRetake={() => onChange({ kind: 'scan', entryId: state.entryId })}
         onClose={close}
       />
     );
   }
 
-  const { code, name } = state;
+  const { code, name, entryId } = state;
   const save = async (draft: ItemDraft) => {
-    await actions.add(draft);
-    if (code === undefined) return;
+    await actions.add(draft, entryId);
+    if (code === undefined) {
+      if (entryId) onChange({ kind: 'add' });
+      return;
+    }
     rememberBarcode(code, draft.name).catch(() => undefined);
     close();
   };
@@ -135,7 +138,7 @@ export function MonthSheets({ data, purchase, state, onChange, actions, reminder
       initial={{ ...EMPTY_DRAFT, name: name ?? '' }}
       total={totalCents(items)}
       notice={actions.notice}
-      onCamera={() => onChange({ kind: 'scan' })}
+      onCamera={() => onChange({ kind: 'scan', entryId })}
       onSave={save}
       onClose={close}
     />
